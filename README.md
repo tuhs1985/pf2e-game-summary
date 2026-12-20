@@ -8,7 +8,7 @@ In a browser, hover over or focus the three dots beside the title to reveal **â†
 
 - [Read the guide](docs/v2-guide.md) for player IDs, rewards, calculations, layout, backups and phone instructions.
 - [GGS](docs/examples/GGS.template.json), [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files â†’ Import template or session** in V2 to try them.
-- [Verification notes](docs/v2-verification.md) list test coverage and outstanding physical phone checks.
+- [Verification notes](docs/v2-verification.md) list test coverage and confirmed physical phone walkthroughs.
 
 ## Run locally or build the web app
 
@@ -61,4 +61,4 @@ Remove-Item Env:BROWSER_CHANNEL
 Remove-Item Env:PLAYWRIGHT_BROWSERS_PATH
 ```
 
-Run `npm run test:dist` after both builds. It opens the HTML directly, checks offline web reloads and transfers a private session between isolated desktop and mobile profiles. See the [OpenSpec change](openspec/changes/customizable-session-summary/proposal.md) for the acceptance criteria.
+Run `npm run test:dist` after both builds. It opens the HTML directly, checks offline web reloads and transfers a private session between isolated desktop and mobile profiles. See the [archived V2 proposal](openspec/changes/archive/2026-12-20-customizable-session-summary/proposal.md) and [current specifications](openspec/specs/) for the acceptance criteria.

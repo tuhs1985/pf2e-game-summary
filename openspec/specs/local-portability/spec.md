@@ -1,8 +1,10 @@
+# local-portability Specification
+
 ## Purpose
 
 Preserve a GM’s work offline and let groups transfer templates safely between independent devices.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Local drafts
 The app SHALL save templates and draft values with their template revisions locally when available and expose save status.
@@ -37,9 +39,13 @@ The app SHALL validate file kind, version, structure, dependencies and allowed o
 - **WHEN** a confirmed import matches an existing name
 - **THEN** both copies remain independently usable.
 
-### Requirement: Offline distribution
-The app SHALL support a downloadable self-contained HTML build and an installable web build with offline operation after initial caching.
+### Requirement: Hosted PWA and offline use
+Game Summary V2 SHALL be distributed as an installable progressive web app at https://summary.tuhsrpg.com/ through GitHub Pages. The app SHALL support offline use after the first successful online load and cache installation. The single-file HTML build SHALL remain a local compatibility test fixture and SHALL NOT be published as a V2 release attachment.
 
-#### Scenario: Standalone
-- **WHEN** a user opens the downloaded file in a compatible browser offline
-- **THEN** they can use Designer, fill a session, generate text and export files without a server or installer.
+#### Scenario: First visit
+- **WHEN** a user opens the hosted app online in a compatible browser
+- **THEN** the app loads in the browser, provides an installable web manifest and caches the files needed for offline use.
+
+#### Scenario: Offline return
+- **WHEN** a user reopens the cached app without a network connection
+- **THEN** they can use Designer, fill a session, generate text and export files without a server connection.

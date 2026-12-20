@@ -72,7 +72,7 @@ Keep the crafting app's typography and compact styling. Reserve inset fieldsets 
 - Save templates and drafts locally when storage is available. Show whether saving succeeded. Offer file export when storage is unavailable. Explain that a phone and desktop have separate local copies.
 - **Share template** exports the structure, rules, deliberate defaults and message layout. Exclude session values, personal rosters, drafts and private notes. Show exactly what will be shared, including defaults. **Export session** is a separate action that includes the data and template version and warns about private content.
 - Import into a new copy by default. Validate the file before saving, show a preview and explain incompatible versions. Templates contain data and rules only. Preserve existing drafts with the template version that created them.
-- Retain the downloadable offline HTML app. Test opening and saving files on actual phones. Provide a browser-hosted option for devices that only preview downloaded HTML. Hosting is a separate release decision.
+- Publish V2 as an installable PWA at https://summary.tuhsrpg.com/ through GitHub Pages. Support offline use after initial caching and test file transfers on physical phones. Keep the single-file HTML build for local compatibility checks.
 
 ## Suggested delivery order and acceptance checks
 

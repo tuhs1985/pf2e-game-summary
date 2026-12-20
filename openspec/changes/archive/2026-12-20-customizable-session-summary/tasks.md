@@ -22,7 +22,7 @@
 - [x] 3.3 Add rule, shared choice and calculation pickers. Verify the salvage and conditional Guild examples using only visible editor controls.
 - [x] 3.4 Assemble Globetrotters and Simple Recap with the same model. Verify V1 grouping, required summary, compact empty lists, optional counts and example-free sessions.
 - [x] 3.5 Implement session reset, roster reuse and validation. Test blank and partial rows, first-error focus and preservation of entered data.
-- [ ] 3.6 Document the two modes and reproduce Friday Mystery on a phone using the instructions.
+- [x] 3.6 Follow the documented Friday Mystery walkthrough on a physical phone in Designer and Session. Check the onscreen keyboard, zoom, action reachability, horizontal overflow and scroll restoration while editing.
 
 ## 4. Public messages
 
@@ -36,10 +36,10 @@
 - [x] 5.1 Persist drafts, template revisions and last selection. Test reopening after template edits and fallback to in-memory work with visible save failure.
 - [x] 5.2 Implement separate template and session exports. Inspect files for deliberate defaults, roster exclusion, private content warnings and complete session recovery.
 - [x] 5.3 Implement validated import previews and copy creation. Test name collisions, malformed data, unsupported versions and unsafe content without overwriting work.
-- [ ] 5.4 Document file transfer, local storage limitations and backup. Follow the instructions to complete a desktop-to-phone-to-desktop round trip.
+- [x] 5.4 Follow the documented desktop-to-phone-to-desktop transfer and backup steps with a physical phone. Verify the native file picker, download, draft recovery and private notes after reimport.
 
 ## 6. Integration checks
 
-- [x] 6.1 Run typecheck, production build and single-file build. Exercise standalone HTML offline and the web build after caching, including file export with storage denied.
-- [ ] 6.2 Verify both modes at 320, 390 and 1120 CSS pixels and on actual phones. Record keyboard, zoom, soft keyboard, file handling, scroll restoration and overflow results.
+- [x] 6.1 Run typecheck, production PWA build and local single-file compatibility build. Exercise the hosted PWA after caching and the local fixture offline, including file export with storage denied.
+- [x] 6.2 Verify the layout in both modes at 320, 390 and 1120 CSS pixels and check the layout on a physical phone. The owner confirmed the cover and unfolded screens on 2026-12-20. See [verification notes](../../../../docs/v2-verification.md) for browser results and the phone walkthroughs confirmed in 3.6 and 5.4.
 - [x] 6.3 Recreate Globetrotters with Designer and compare a generated post to the importable template. Confirm the mystery and salvage examples also work without game-specific code.

@@ -2,12 +2,12 @@
 
 ## Context
 
-V1 keeps React state, Globetrotters defaults, XP arithmetic and Discord rendering together in `src/App.tsx`. The [mockup](../../../docs/Game-Summary-Mockup.html) demonstrates the interaction model using disposable sample values. Its single editable state would expose live values through template sharing. See [proposal](proposal.md) for scope.
+V1 keeps React state, Globetrotters defaults, XP arithmetic and Discord rendering together in `src/App.tsx`. The [mockup](../../../../docs/Game-Summary-Mockup.html) demonstrates the interaction model using disposable sample values. Its single editable state would expose live values through template sharing. See [proposal](proposal.md) for scope.
 
 ## Goals / Non-Goals
 
 - Keep a single rendering and validation path for starter and user-authored templates. Prove it with Globetrotters, Friday Mystery and salvage examples.
-- Keep both builds usable without an account. Exclude remote storage, server-side execution, drag-only editing and a separate PF2e rendering engine.
+- Keep the hosted PWA usable without an account. Exclude remote storage, server-side execution, drag-only editing and a separate PF2e rendering engine.
 
 ## Decisions
 
@@ -21,9 +21,9 @@ V1 keeps React state, Globetrotters defaults, XP arithmetic and Discord renderin
 
 - Formatting regressions → compare representative posts against V1 fixtures, documenting the statement-only loot improvement and stricter input checks.
 - Data exposure → test template export, preview, derived values and clipboard with unique private markers. Warn before full session export.
-- Mobile file viewers and browser storage vary → verify real devices and file round trips. Keep the web build available for future hosting. Hosting requires a separate decision.
+- Mobile file viewers and browser storage vary → verify real devices and file round trips. Serve the installable PWA at https://summary.tuhsrpg.com/ and test offline use after caching.
 - Large forms → keep previews out of Session entry, collapse optional details and provide keyboard and tap alternatives to dragging.
 
 ## Migration Plan
 
-Capture V1 examples before extracting behavior. Build the template model and renderer first, then the editing and session flows. Verify the saved-file formats and both distribution builds before release. Use a separate V2 storage namespace. V1 has no saved template format to migrate. Keep its published HTML available for rollback and preserve V2 exports for reopening in V2. No deployment or release is part of this proposal.
+Capture V1 examples before extracting behavior. Build the template model and renderer first, then the editing and session flows. Verify the saved-file formats in the production PWA and the local single-file compatibility fixture. Use a separate V2 storage namespace. V1 has no saved template format to migrate. Keep its published HTML available for rollback and preserve V2 exports for reopening in V2. Publish V2 through GitHub Pages. Only V1 has a downloadable HTML release.

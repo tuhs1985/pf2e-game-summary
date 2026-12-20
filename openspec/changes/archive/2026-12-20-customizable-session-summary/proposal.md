@@ -10,7 +10,7 @@ The current composer fits Golarion Globetrotters, but changing a reward, player 
 - Offer Simple Recap as the default, a blank form and template import, including a separate Globetrotters file. Let authors arrange sections, set defaults and visibility, and choose how data appears in the final message.
 - Provide reusable Players, Choice + quantity, Calculated List and Linked List fields alongside simple fields and custom lists. Keep the compact TUHS RPG controls and use the available desktop width.
 - Generate Discord Markdown or plain text on demand, attempt automatic copy, and keep an accessible fallback. Keep private GM information out of shared messages.
-- Save drafts locally and move templates and sessions between devices through separate, versioned exports. Retain both offline HTML and installable web builds.
+- Save drafts locally and move templates and sessions between devices through separate, versioned exports. Distribute V2 as an installable PWA through GitHub Pages with offline access after initial caching. Keep the single-file HTML build for local compatibility testing.
 
 ## Capabilities
 
@@ -28,6 +28,6 @@ None. This is the project's first OpenSpec change.
 
 ## Impact
 
-The implementation will separate the React form and formatting logic in `src/App.tsx`, extend existing styling and exercise both Vite builds. Local storage and exported files become compatibility surfaces. V1 remains available as released. Deployment, library backlinks, cloud accounts, sync, arbitrary scripts and game rules automation are outside this change.
+The implementation will separate the React form and formatting logic in `src/App.tsx`, extend existing styling and exercise both Vite builds. Local storage and exported files become compatibility surfaces. V1 remains available as released. Cloud accounts, automatic cross-device sync, arbitrary scripts and game rules automation are outside this change.
 
-Review alongside the [functional plan](../../../docs/v2-functional-plan.md) and [interactive mockup](../../../docs/Game-Summary-Mockup.html). The mockup illustrates interactions and contains disposable examples. Production sessions start with real defaults only.
+Review alongside the [functional plan](../../../../docs/v2-functional-plan.md) and [interactive mockup](../../../../docs/Game-Summary-Mockup.html). The mockup illustrates interactions and contains disposable examples. Production sessions start with real defaults only.
