@@ -101,6 +101,9 @@ test("keyboard moves, duplicates, updates sections and checks deletion before un
   await label(p, "Event summary").waitFor();
   const key = async (name) => button(p, name).press("Enter");
   await p.keyboard.press("Tab");
+  // Some browser settings include links in the Tab order, others skip them.
+  if (await focused(p.getByRole("link", { name: "Return to PF2e Suite Portal" })))
+    await p.keyboard.press("Tab");
   assert.ok(await focused(button(p, "Session")));
   await p.keyboard.press("Tab");
   assert.ok(await focused(button(p, "Designer")));

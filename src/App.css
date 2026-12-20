@@ -1,3 +1,60 @@
+.app-title {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+  align-items: center;
+  margin: 16px 0 12px;
+}
+.app-title h1 {
+  grid-column: 2;
+  margin: 0;
+}
+.return-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  margin-right: 12px;
+  padding: 0.2em 0;
+  border-radius: 0.5rem;
+  background: #111;
+  color: white;
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 5px #0002;
+}
+.return-btn::after {
+  content: "";
+  position: absolute;
+  inset: -7px -10px;
+}
+.return-btn span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+}
+.return-btn span:first-child {
+  font-size: 1.2em;
+  line-height: 1;
+}
+.return-btn span:last-child,
+.return-btn:is(:hover, :focus) span:first-child {
+  opacity: 0;
+}
+.return-btn:is(:hover, :focus) {
+  width: 5.4em;
+}
+.return-btn:is(:hover, :focus) span:last-child {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .return-btn {
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .return-btn span {
+    transition: opacity 0.2s;
+  }
+}
 header,
 nav,
 .row,

@@ -4,6 +4,8 @@
 
 V2 is an installable progressive web app (PWA). Open it online once so the browser can cache it for offline use. Templates and drafts stay on your device. Use **Share template** for a reusable design or **Export session** for a private backup, including player IDs and private notes.
 
+In a browser, hover over or focus the three dots beside the title to reveal **← Return** to the [PF2e Suite Portal](https://tools.tuhsrpg.com/). On a phone, tap once to reveal the link and again to follow it. The link is hidden in the installed app and fullscreen mode.
+
 - [Read the guide](docs/v2-guide.md) for player IDs, rewards, calculations, layout, backups and phone instructions.
 - [GGS](docs/examples/GGS.template.json), [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
 - [Verification notes](docs/v2-verification.md) list test coverage and outstanding physical phone checks.

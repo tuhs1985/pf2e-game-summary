@@ -14,6 +14,7 @@ import { Designer } from "./ui/Designer.tsx";
 import { NewSession, Drafts } from "./ui/Drafts.tsx";
 import { Files } from "./ui/Files.tsx";
 import { DialogButton } from "./ui/Controls.tsx";
+import { PortalLink } from "./ui/PortalLink.tsx";
 import { openStorage, type Storage } from "./core/storage.ts";
 
 export default function App() {
@@ -126,7 +127,10 @@ function Workspace({ storage }: { storage: Storage | null }) {
   }
   return (
     <>
-      <h1>Game Summary</h1>
+      <div className="app-title">
+        <PortalLink />
+        <h1>Game Summary</h1>
+      </div>
       <header>
         <nav>
           <button aria-pressed={!design} onClick={() => mode(false)}>
