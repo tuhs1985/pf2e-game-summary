@@ -53,7 +53,7 @@ async function exercise(p) {
     .first()
     .waitFor();
   const button = (name) => p.getByRole("button", { name, exact: true });
-  await p.getByLabel("Event summary", { exact: true }).fill("Offline *test* $& @everyone");
+  await p.getByLabel("Recap", { exact: true }).fill("Offline *test* $& @everyone");
   await button("Generate Summary").click();
   await p.getByText(/copy manually/i).waitFor();
   assert.match(await p.locator("pre").innerText(), /Offline \\\*test\\\* \$& @\u200beveryone/);

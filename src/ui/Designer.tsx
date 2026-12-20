@@ -6,6 +6,7 @@ import {
   makeSection,
   moveField,
   nextRevision,
+  sampleAnswers,
   uid,
   type Template,
   type Answer,
@@ -14,7 +15,7 @@ import {
   type Answers,
 } from "../core/model.ts";
 import { references, validateTemplate } from "../core/references.ts";
-import { samples, starters } from "../core/starters.ts";
+import { starters } from "../core/starters.ts";
 import { message } from "../core/message.ts";
 import { SessionFields } from "./Session.tsx";
 import { FieldEditor } from "./FieldEditor.tsx";
@@ -102,7 +103,7 @@ export function Designer({ template, isNew, save, nameUsed, onDirty }: Props) {
   const preview = useRef<HTMLElement>(null);
   const original = starters.some((s) => s.id === t.id);
   const changed = history.length > 0 || isNew || t.id !== template.id;
-  const values = samples(t);
+  const values = sampleAnswers(t);
   for (const f of fieldsOf(t)) {
     const entry = testValues[f.id];
     if (entry?.kind === f.kind && entry.private === f.private) values[f.id] = entry.answer;

@@ -42,4 +42,4 @@
 
 - [x] 6.1 Run typecheck, production build and single-file build. Exercise standalone HTML offline and the web build after caching, including file export with storage denied.
 - [ ] 6.2 Verify both modes at 320, 390 and 1120 CSS pixels and on actual phones. Record keyboard, zoom, soft keyboard, file handling, scroll restoration and overflow results.
-- [x] 6.3 Recreate Globetrotters with Designer and compare a generated post to the starter. Confirm the mystery and salvage examples also work without game-specific code.
+- [x] 6.3 Recreate Globetrotters with Designer and compare a generated post to the importable template. Confirm the mystery and salvage examples also work without game-specific code.

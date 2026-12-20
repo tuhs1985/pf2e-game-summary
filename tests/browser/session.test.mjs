@@ -1,10 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { button, click, screen, label, fill, copies, fits } from "./helpers.mjs";
-import { verifyGlobetrotters } from "./globetrotters.mjs";
+import { importGgs, verifyGlobetrotters } from "./globetrotters.mjs";
 
-test("fresh session, compact lists and copied Globetrotters post match V1", async (t) => {
+test("first launch offers Simple Recap and blank only, then remembers an explicit import", async (t) => {
   const p = await screen(t, 390);
+  const select = label(p, "Template");
+  assert.equal(await select.inputValue(), "simple");
+  assert.deepEqual(await select.locator("option").allTextContents(), [
+    "Simple Recap",
+    "+ Blank template",
+  ]);
+  await label(p, "Recap").waitFor();
+  await importGgs(p);
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await label(p, "Event summary").waitFor();
+  assert.equal(
+    await select.locator("option:checked").innerText(),
+    "Golarion Globetrotters Society",
+  );
+});
+test("imported GGS session, compact lists and copied Globetrotters post match V1", async (t) => {
+  const p = await screen(t, 390);
+  await importGgs(p);
   assert.equal(await button(p, "Session").count(), 1);
   assert.equal(await p.locator("details[open]").count(), 0);
   assert.equal(await label(p, "Game name").inputValue(), "");
@@ -22,6 +41,7 @@ test("fresh session, compact lists and copied Globetrotters post match V1", asyn
 });
 test("validation focuses the first incomplete row, preserves other data, and keeps a denied copy selectable", async (t) => {
   const p = await screen(t, 320, { denied: true });
+  await importGgs(p);
   assert.equal(await button(p, "Session").count(), 1);
   await click(p, "+ Add player");
   await fill(p, "Name 1", "Noor");
@@ -49,6 +69,7 @@ test("validation focuses the first incomplete row, preserves other data, and kee
 
 test("new session offers opt-in reuse, retains old revisions, and moves focus into an invalid collapsed row", async (t) => {
   const p = await screen(t);
+  await importGgs(p);
   assert.equal(await button(p, "New session").count(), 1);
   await fill(p, "Game name", "Campaign");
   await fill(p, "Event summary", "First visit");

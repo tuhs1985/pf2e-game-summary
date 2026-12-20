@@ -70,7 +70,8 @@ function Workspace({ storage }: { storage: Storage | null }) {
   const [dialog, open] = useState("");
   const draft = currentDraft(library);
   const templates = allTemplates(library);
-  const current = templates.find((t) => t.id === draft.template.id) ?? draft.template;
+  const installed = templates.find((t) => t.id === draft.template.id);
+  const current = installed ?? draft.template;
   const template = blank || current;
   useEffect(() => {
     if (!dirty && saved === library) return;
@@ -106,7 +107,7 @@ function Workspace({ storage }: { storage: Storage | null }) {
     }
   }
   function save(t: Template, use: boolean) {
-    setLibrary(saveTemplate(library, t));
+    if (installed || t !== draft.template) setLibrary(saveTemplate(library, t));
     setBlank(undefined);
     setDirty(false);
     designMode(!use);
@@ -140,6 +141,11 @@ function Workspace({ storage }: { storage: Storage | null }) {
           value={blank ? "blank" : current.id}
           onChange={(e) => choose(e.target.value)}
         >
+          {!installed && (
+            <option disabled value={current.id}>
+              {current.name} (saved draft)
+            </option>
+          )}
           {templates.map((t) => (
             <option value={t.id} key={t.id}>
               {t.name}

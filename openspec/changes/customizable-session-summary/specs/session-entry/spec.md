@@ -16,10 +16,10 @@ The app SHALL separate Session from Designer, reopen the last template when avai
 - **THEN** the original template version and entered rows return.
 
 ### Requirement: Globetrotters form
-The app SHALL provide a Globetrotters starter built exclusively from author-accessible configuration.
+The app SHALL support the optional Globetrotters template through standard file import and retain existing populated drafts when the built-in starter is removed.
 
 #### Scenario: Default form
-- **WHEN** the starter opens
+- **WHEN** the imported Globetrotters template opens
 - **THEN** Game Information groups the game name and players, the required Event summary appears once and stays visible, and Rewards groups Favor, Ribbons, XP and Loot. Queue reminder and Favor details start collapsed.
 
 ### Requirement: Compact responsive controls

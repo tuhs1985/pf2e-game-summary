@@ -1,34 +1,78 @@
+import { importGgs } from "./globetrotters.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { click, screen, label, fill, fits, button } from "./helpers.mjs";
 import { readFile } from "node:fs/promises";
+import ggs from "../../docs/examples/GGS.template.json" with { type: "json" };
+import { makeDraft } from "../../src/core/model.ts";
 
 const saved = async (p) => p.getByText("Saved on this device", { exact: true }).waitFor();
+test("a retired starter can still be resumed from Drafts without becoming built-in again", async (t) => {
+  const p = await screen(t, 390);
+  const prior = makeDraft(ggs.template);
+  prior.answers.game.text = "Old campaign";
+  prior.answers.event.text = "An earlier adventure";
+  const empty = makeDraft(ggs.template);
+  await p.evaluate(
+    (library) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("game-summary-v2", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const transaction = db.transaction("workspace", "readwrite");
+          transaction.objectStore("workspace").put({ library, counter: 1 }, "library");
+          transaction.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          transaction.onabort = () => reject(transaction.error);
+        };
+      }),
+    { templates: [], drafts: [empty, prior], current: empty.id },
+  );
+  await p.reload();
+  await label(p, "Recap").waitFor();
+  await click(p, "Drafts");
+  await click(p, "Resume Old campaign");
+  assert.equal(await label(p, "Event summary").inputValue(), "An earlier adventure");
+  const menu = label(p, "Template");
+  assert.match(await menu.locator("option:checked").innerText(), /saved draft/);
+  await saved(p);
+  await p.reload();
+  await label(p, "Event summary").waitFor();
+  assert.equal(await label(p, "Game name").inputValue(), "Old campaign");
+  await menu.selectOption({ label: "Simple Recap" });
+  assert.deepEqual(await menu.locator("option").allTextContents(), [
+    "Simple Recap",
+    "+ Blank template",
+  ]);
+});
 test("reloading resumes a draft and earlier revisions remain usable", async (t) => {
   const p = await screen(t);
   assert.equal(await button(p, "Files").count(), 1);
   await click(p, "Designer");
   await fill(p, "Template name", "Home game");
   await click(p, "Use template");
-  await fill(p, "Game name", "First night");
-  await fill(p, "Event summary", "The beginning");
+  await fill(p, "Session title", "First night");
+  await fill(p, "Recap", "The beginning");
   await saved(p);
   await p.reload();
   await saved(p);
-  assert.equal(await label(p, "Event summary").inputValue(), "The beginning");
+  assert.equal(await label(p, "Recap").inputValue(), "The beginning");
   await click(p, "Designer");
-  await click(p, "Edit Event summary");
+  await click(p, "Edit Recap");
   await fill(p, "Field label", "Highlights");
   await click(p, "Save");
   await click(p, "Use template");
   assert.equal(await label(p, "Highlights").inputValue(), "");
   await click(p, "Drafts");
   await click(p, "Resume First night");
-  assert.equal(await label(p, "Event summary").inputValue(), "The beginning");
+  assert.equal(await label(p, "Recap").inputValue(), "The beginning");
   await saved(p);
   await p.reload();
-  await label(p, "Event summary").waitFor();
-  assert.equal(await label(p, "Event summary").inputValue(), "The beginning");
+  await label(p, "Recap").waitFor();
+  assert.equal(await label(p, "Recap").inputValue(), "The beginning");
 });
 async function file(p, kind) {
   await click(p, "Files");
@@ -52,7 +96,7 @@ async function load(p, payload) {
 test("desktop template to phone and private session back, even with device storage denied", async (t) => {
   const desktop = await screen(t);
   assert.equal(await button(desktop, "Files").count(), 1);
-  await fill(desktop, "Event summary", "Desktop secret");
+  await fill(desktop, "Recap", "Desktop secret");
   const template = await file(desktop, "Share template");
   assert.doesNotMatch(template.buffer.toString(), /Desktop secret|1234567890123456789/);
   const phone = await screen(t, 320, { storage: false });
@@ -62,18 +106,18 @@ test("desktop template to phone and private session back, even with device stora
     .waitFor();
   await load(phone, template);
   await fits(phone);
-  assert.equal(await label(phone, "Event summary").inputValue(), "");
-  await fill(phone, "Event summary", "On the road");
+  assert.equal(await label(phone, "Recap").inputValue(), "");
+  await fill(phone, "Recap", "On the road");
   const session = await file(phone, "Export session");
   await load(desktop, session);
-  assert.equal(await label(desktop, "Event summary").inputValue(), "On the road");
+  assert.equal(await label(desktop, "Recap").inputValue(), "On the road");
   await click(desktop, "Files");
   await desktop
     .locator("input[type=file]")
     .setInputFiles({ ...session, buffer: Buffer.from("{}") });
   await desktop.getByRole("alert").first().waitFor();
   await click(desktop, "Close");
-  assert.equal(await label(desktop, "Event summary").inputValue(), "On the road");
+  assert.equal(await label(desktop, "Recap").inputValue(), "On the road");
 });
 
 async function example(name) {
@@ -140,21 +184,21 @@ test("importing the downloadable Salvage template produces a working split", asy
 
 test("a stale tab cannot overwrite newer work and can still export its own copy", async (t) => {
   const p = await screen(t);
-  await fill(p, "Game name", "Early");
+  await fill(p, "Session title", "Early");
   await saved(p);
   const stale = await p.context().newPage();
   stale.setDefaultTimeout(4000);
   await stale.goto(p.url());
   await saved(stale);
-  await fill(p, "Game name", "Latest revision");
+  await fill(p, "Session title", "Latest revision");
   await saved(p);
-  await fill(stale, "Game name", "Stale tab");
+  await fill(stale, "Session title", "Stale tab");
   await stale.getByText(/Another tab has saved/).waitFor();
   const backup = await file(stale, "Export session");
   assert.ok(backup.buffer.toString().includes("Stale tab"));
   await p.reload();
   await saved(p);
-  assert.equal(await label(p, "Game name").inputValue(), "Latest revision");
+  assert.equal(await label(p, "Session title").inputValue(), "Latest revision");
 });
 
 test("Files never shares the previous template while a different definition is unsaved", async (t) => {
@@ -184,6 +228,7 @@ test("Files never shares the previous template while a different definition is u
 
 test("a long pasted name and a duplicated maximum length title remain restorable", async (t) => {
   const p = await screen(t, 390);
+  await importGgs(p);
   await click(p, "Designer");
   await fill(p, "Template name", "a".repeat(180));
   await click(p, "Duplicate template");

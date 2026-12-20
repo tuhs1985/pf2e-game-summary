@@ -1,3 +1,4 @@
+import { importGgs, verifyGlobetrotters } from "./globetrotters.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { screen, click, button, label, fill, copies, fits } from "./helpers.mjs";
@@ -13,7 +14,11 @@ import v1 from "../v1.json" with { type: "json" };
 
 test("Designer opens a formatted sample, keeps literal user content safe, and offers the exact Markdown", async (t) => {
   const p = await screen(t, 390);
+  await importGgs(p);
   await click(p, "Designer");
+  await click(p, "Try form");
+  await verifyGlobetrotters(p, true);
+  await click(p, "Message");
   assert.equal(await button(p, "Preview").count(), 1);
   const sample = p.getByRole("region", { name: "Message preview" });
   assert.equal(await sample.getByRole("heading", { name: "The Sunken Archive" }).count(), 1);

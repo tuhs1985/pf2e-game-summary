@@ -2,11 +2,26 @@ import assert from "node:assert/strict";
 import { button, click, label, fill, copies, fits } from "./helpers.mjs";
 import v1 from "../v1.json" with { type: "json" };
 
-export async function verifyGlobetrotters(p) {
+export async function importGgs(p) {
+  await click(p, "Files");
+  const event = p.waitForEvent("filechooser");
+  await click(p, "Import template or session");
+  await (await event).setFiles("docs/examples/GGS.template.json");
+  await click(p, "Import copy");
+  await label(p, "Game name").waitFor();
+  assert.equal(
+    await label(p, "Template").locator("option:checked").innerText(),
+    "Golarion Globetrotters Society",
+  );
+}
+
+export async function verifyGlobetrotters(p, preview = false) {
   await fill(p, "Game name", "The Sunken Archive");
   await fill(p, "Event summary", "We recovered the missing chart.\nThe tide turned.");
-  await click(p, "Generate Summary");
-  assert.deepEqual(await copies(p), [v1.minimal]);
+  if (!preview) {
+    await click(p, "Generate Summary");
+    assert.deepEqual(await copies(p), [v1.minimal]);
+  }
   await click(p, "+ Add player");
   await p.locator('input[aria-label="Name 1"]:focus').waitFor();
   assert.equal(await label(p, "Name 1").evaluate((el) => el === document.activeElement), true);
@@ -38,6 +53,7 @@ export async function verifyGlobetrotters(p) {
   await fill(p, "Item name 1", "Map");
   await fill(p, "Item URL 1", "https://example.org/map");
   await fits(p);
+  if (preview) return;
   assert.equal(await button(p, "Copy summary").count(), 0);
   await click(p, "Generate Summary");
   assert.equal((await copies(p)).at(-1), v1.full);

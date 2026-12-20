@@ -1,11 +1,11 @@
 # Game Summary V2
 
-[Open Game Summary](https://summary.tuhsrpg.com/) to compose tabletop recaps for Discord or plain text. Fill in a **Session** after a game or use **Designer** to build a reusable form. Start with Golarion Globetrotters Society, Simple Recap, a blank form or an imported template.
+[Open Game Summary](https://summary.tuhsrpg.com/) to compose tabletop recaps for Discord or plain text. Fill in a **Session** after a game or use **Designer** to build a reusable form. Start with Simple Recap, a blank form or an imported template.
 
 V2 is an installable progressive web app (PWA). Open it online once so the browser can cache it for offline use. Templates and drafts stay on your device. Use **Share template** for a reusable design or **Export session** for a private backup, including player IDs and private notes.
 
 - [Read the guide](docs/v2-guide.md) for player IDs, rewards, calculations, layout, backups and phone instructions.
-- [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
+- [GGS](docs/examples/GGS.template.json), [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
 - [Verification notes](docs/v2-verification.md) list test coverage and outstanding physical phone checks.
 
 ## Run locally or build the web app

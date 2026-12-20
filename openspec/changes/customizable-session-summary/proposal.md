@@ -7,7 +7,7 @@ The current composer fits Golarion Globetrotters, but changing a reward, player 
 ## What Changes
 
 - Separate everyday Session entry from a guided Designer. Recreate the Globetrotters experience entirely with the controls available to any template author.
-- Offer starter templates, a blank form and import. Let authors arrange sections, set defaults and visibility, and choose how data appears in the final message.
+- Offer Simple Recap as the default, a blank form and template import, including a separate Globetrotters file. Let authors arrange sections, set defaults and visibility, and choose how data appears in the final message.
 - Provide reusable Players, Choice + quantity, Calculated List and Linked List fields alongside simple fields and custom lists. Keep the compact TUHS RPG controls and use the available desktop width.
 - Generate Discord Markdown or plain text on demand, attempt automatic copy, and keep an accessible fallback. Keep private GM information out of shared messages.
 - Save drafts locally and move templates and sessions between devices through separate, versioned exports. Retain both offline HTML and installable web builds.

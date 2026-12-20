@@ -15,11 +15,11 @@ import {
   makeChoice,
 } from "../src/core/model.ts";
 import * as output from "../src/core/message.ts";
-import * as starters from "../src/core/starters.ts";
+import { globetrotters, samples } from "./ggs.mjs";
 
 test("Globetrotters produces both captured V1 posts including all whitespace", () => {
-  const t = starters.globetrotters;
-  const values = starters.samples(t);
+  const t = globetrotters;
+  const values = samples();
   assert.equal(output.message(t, values), v1.full);
   assert.equal(output.message(t, { game: values.game, event: values.event }), v1.minimal);
   assert.equal(output.message(t, { event: answer("Recap.") }), "# **Game Summary**\n\nRecap.");
@@ -34,7 +34,7 @@ test("Globetrotters produces both captured V1 posts including all whitespace", (
   );
 });
 test("a standalone loot statement remains when items are removed, and an empty section disappears", () => {
-  const t = starters.globetrotters;
+  const t = globetrotters;
   const data = { event: answer("Recap"), loot: answer("Everyone receives 50 GP") };
   assert.match(output.message(t, data), /💰 \*\*Loot\*\* 💰\nEveryone receives 50 GP$/);
   data.loot.text = "";
@@ -117,8 +117,8 @@ test("a public result cannot use a private amount even with the display label re
   assert.throws(() => output.message(t, { secret: answer("3579") }), /private/i);
 });
 test("plain output prints useful URLs and totals without Discord or diff formatting", () => {
-  const t = starters.globetrotters;
-  const text = output.message(t, starters.samples(t), "plain");
+  const t = globetrotters;
+  const text = output.message(t, samples(), "plain");
   assert.match(text, /Map.*https:\/\/example.org\/map/);
   assert.match(text, /total 220 XP/);
   assert.doesNotMatch(text, /\*\*|```|<@/);
@@ -132,7 +132,7 @@ test("a shared Guild prompt still prints the option name in a dropdown or checkl
       makeField("multi", "Honors", { id: "honors", setId: "ribbons" }),
     ]),
   ]);
-  t.choices = structuredClone(starters.globetrotters.choices);
+  t.choices = structuredClone(globetrotters.choices);
   const post = output.message(
     t,
     { title: answer("guild"), honors: answer("", [], ["guild"]) },
@@ -159,8 +159,8 @@ test("a custom layout omits headings and dividers for empty fields between popul
   assert.equal(output.message(t, values, "plain"), "Group first\n\nA\n\n---\n\nGroup last\n\nB");
 });
 
-test("all 23 ribbon labels, groups and server codes are available in the starter", () => {
-  const t = starters.globetrotters;
+test("all 23 ribbon labels, groups and server codes are available after import", () => {
+  const t = globetrotters;
   const expected = {
     Quest: "Combat Social Deception Stealth Transport Research Duel Exploration",
     Planar: "Air Wood Water Metal Earth Fire Draconic Vitality Void Outsider",

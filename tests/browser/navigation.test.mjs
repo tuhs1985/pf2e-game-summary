@@ -1,3 +1,4 @@
+import { importGgs } from "./globetrotters.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { screen, click, button, fill, fits, label, copies } from "./helpers.mjs";
@@ -18,6 +19,7 @@ async function fitsDialog(p) {
 for (const width of [320, 390, 1120])
   test("both modes, edit dialogs, scroll and zoom at " + width, async (t) => {
     const p = await screen(t, width);
+    await importGgs(p);
     const activate = async (name) =>
       width < 500 ? button(p, name).tap() : button(p, name).press("Enter");
     await capture(p, "session-" + width);
@@ -93,6 +95,10 @@ for (const width of [320, 390, 1120])
 
 test("keyboard moves, duplicates, updates sections and checks deletion before undoing", async (t) => {
   const p = await screen(t, 1120);
+  await importGgs(p);
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await label(p, "Event summary").waitFor();
   const key = async (name) => button(p, name).press("Enter");
   await p.keyboard.press("Tab");
   assert.ok(await focused(button(p, "Session")));

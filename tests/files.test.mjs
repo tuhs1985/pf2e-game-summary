@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyLibrary, currentDraft } from "../src/core/library.ts";
-import { globetrotters, samples } from "../src/core/starters.ts";
+import { globetrotters, samples } from "./ggs.mjs";
 import { makeDraft, makeField, fieldsOf, answer, makeTemplate } from "../src/core/model.ts";
 import { message } from "../src/core/message.ts";
 import * as files from "../src/core/files.ts";
@@ -37,7 +37,7 @@ test("template sharing omits session, personal, preview and private data while p
 });
 test("session transfer preserves the exact post and version under a fresh identity without replacing any draft", () => {
   const d = makeDraft(globetrotters);
-  d.answers = samples(d.template);
+  d.answers = samples();
   d.template.revision = 7;
   const original = emptyLibrary();
   const data = files.sessionFile(d);
@@ -49,7 +49,7 @@ test("session transfer preserves the exact post and version under a fresh identi
   assert.equal(copy.template.revision, 7);
   assert.notEqual(copy.id, d.id);
   assert.notEqual(copy.template.id, d.template.id);
-  assert.notEqual(copy.template.name, d.template.name);
+  assert.equal(copy.template.name, d.template.name);
   assert.equal(message(copy.template, copy.answers), message(d.template, d.answers));
   const again = files.importCopy(imported, files.openFile(JSON.stringify(data)));
   assert.equal(again.drafts.length, 3);
@@ -57,7 +57,7 @@ test("session transfer preserves the exact post and version under a fresh identi
 });
 test("invalid imports fail before any template, layout or draft can be used", () => {
   const d = makeDraft(globetrotters);
-  d.answers = samples(d.template);
+  d.answers = samples();
   for (const mutate of [
     (obj) => (obj.version = 2048),
     (obj) => (obj.kind = "script"),

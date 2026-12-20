@@ -12,7 +12,8 @@ import {
   uid,
 } from "../src/core/model.ts";
 import { sessionFile, shareTemplate, openFile } from "../src/core/files.ts";
-import { globetrotters, samples } from "../src/core/starters.ts";
+import { globetrotters } from "./ggs.mjs";
+import { sampleAnswers } from "../src/core/model.ts";
 
 function template(...fields) {
   const t = makeTemplate("Checks");
@@ -86,10 +87,10 @@ test("reusing campaign data never turns old private values into public defaults"
   assert.equal(fresh.answers.name.text, "");
 });
 
-test("changing a starter field type discards mismatched preview rows", () => {
+test("changing an imported field type discards mismatched preview rows", () => {
   const t = structuredClone(globetrotters);
   t.sections[1].fields[2] = makeField("text", "Log", { id: "xp", example: "New log" });
-  assert.deepEqual(samples(t).xp, answer("New log"));
+  assert.deepEqual(sampleAnswers(t).xp, answer("New log"));
 });
 
 test("unique identities are available on a phone connected over local HTTP", () => {

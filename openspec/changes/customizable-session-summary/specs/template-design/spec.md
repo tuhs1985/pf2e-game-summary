@@ -5,7 +5,11 @@ Give organizers a guided editor for reusable game forms without requiring a prog
 ## ADDED Requirements
 
 ### Requirement: Starting points
-The app SHALL offer a blank template, import, and editable copies of Globetrotters and Simple Recap with sample previews.
+The app SHALL open Simple Recap for first-time users and offer editable copies, sample previews, a blank template and file import. Globetrotters is available separately as an import file.
+
+#### Scenario: Fresh installation
+- **WHEN** a GM opens the app without stored data
+- **THEN** Simple Recap and the blank template action are the only template menu choices. Importing the GGS file adds an independent editable template without session values.
 
 #### Scenario: Independent copy
 - **WHEN** a GM duplicates Simple Recap and renames it Friday Mystery

@@ -1,6 +1,6 @@
 # Game Summary V2
 
-Open [Game Summary](https://summary.tuhsrpg.com/) in a browser. Use **Session** for today’s game and **Designer** to change what the form collects or how the post looks. The template menu switches between Golarion Globetrotters Society, Simple Recap, your saved templates and **+ Blank template**.
+Open [Game Summary](https://summary.tuhsrpg.com/) in a browser. Use **Session** for today’s game and **Designer** to change what the form collects or how the post looks. New users start with **Simple Recap**. Choose **+ Blank template** to build your own, or use **Files** to import one.
 
 Game Summary runs as a progressive web app. Visit once while online and let the page finish caching. For a shortcut, use your browser’s **Install app** or **Add to Home Screen** option where available. Test an offline reload before heading to a game without internet.
 
@@ -11,14 +11,16 @@ Game Summary runs as a progressive web app. Visit once while online and let the 
 3. Select **Discord Markdown** or **Plain text**, then **Generate Summary**. An incomplete entry opens at the first problem. Your other entries stay in place.
 4. Check the copy status. If your browser blocks automatic copying, use **Copy summary** or select the generated text and copy it manually. Changing any value or the output format clears the old result. Generate again before posting.
 
-### Globetrotters and V1
+### Optional Globetrotters template
+
+Save [GGS.template.json](examples/GGS.template.json), choose **Files → Import template or session**, select the file and choose **Import copy**. This adds Golarion Globetrotters Society to this browser. Existing populated GGS drafts remain available under **Drafts**.
 
 - **Game Information** contains Game name, Players, Queue reminder and the required Event summary. Without a game name the title is **Game Summary**. Queue reminder and Favor open only when needed.
 - Each player needs a name and the digits from Discord’s **Copy User ID**. The app keeps the digits as text. For example, `1234567890123456789` and Liora produce `<@1234567890123456789> as *Liora*`. Display names and pasted mention markup fail validation. Use a **Custom list** for a names-only game.
-- **Rewards** includes Favor, Ribbons, XP and Loot. The starter includes 23 ribbon choices in Quest, Planar, Guild and Event. Guild prompts for a name such as Artisan. The quantity starts at one and must be a positive whole number.
+- **Rewards** includes Favor, Ribbons, XP and Loot. The GGS template includes 23 ribbon choices in Quest, Planar, Guild and Event. Guild prompts for a name such as Artisan. The quantity starts at one and must be a positive whole number.
 - Add a bonus under its encounter. An 80 XP encounter, its 20 XP bonus and a second 120 XP encounter total 220 XP. Removing the first encounter also removes the bonus and leaves 120 XP.
 - The [minimal and full V1 fixtures](../tests/v1.json) preserve line breaks, ribbon codes, reminder, signed bonuses, totals and named links. V2 also prints a loot statement by itself, including after the last item is removed. V1 needed an item.
-- V2 skips blank rows and blocks incomplete entries before copying. The starter requires Event summary, complete player pairs, nonnegative whole XP amounts and HTTP or HTTPS item links. Ordinary input is treated as literal text in Markdown. Choose formatting and mention fields deliberately in Designer.
+- V2 skips blank rows and blocks incomplete entries before copying. The GGS template requires Event summary, complete player pairs, nonnegative whole XP amounts and HTTP or HTTPS item links. Ordinary input is treated as literal text in Markdown. Choose formatting and mention fields deliberately in Designer.
 
 ## Make a template
 

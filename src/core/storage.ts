@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { templateSchema, draftSchema, idSchema } from "./model.ts";
-import { emptyLibrary, type Library } from "./library.ts";
+import { emptyLibrary, restoreLibrary, type Library } from "./library.ts";
 import { validateTemplate } from "./references.ts";
 
 const recordSchema = z.strictObject({
@@ -72,6 +72,6 @@ export async function openStorage() {
         );
     });
   }
-  return { library: record.library, save, close: () => db.close() };
+  return { library: restoreLibrary(record.library), save, close: () => db.close() };
 }
 export type Storage = Awaited<ReturnType<typeof openStorage>>;
