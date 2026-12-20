@@ -4,6 +4,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: "/",
   plugins: [
     react(),
     VitePWA({
@@ -11,13 +12,15 @@ export default defineConfig({
       injectRegister: "inline",
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,eot}"],
+        globIgnores: ["**/favicon.svg"],
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       manifest: {
         name: "Game Summary",
         short_name: "Summary",
-        description: "Create a Discord-formatted after-action game summary post.",
+        id: "/",
+        description: "Design tabletop session forms and generate Discord or plain text recaps.",
         theme_color: "#181818",
         background_color: "#181818",
         display: "standalone",

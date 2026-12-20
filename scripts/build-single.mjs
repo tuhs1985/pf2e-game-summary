@@ -24,7 +24,7 @@ if (!script || !stylesheet) {
 html = html
   .replace(script[0], "<!-- INLINE_SCRIPT -->")
   .replace(stylesheet[0], "<!-- INLINE_STYLE -->")
-  .replace(/^\s*<link rel="icon"[^>]*>\s*$/gm, "")
+  .replace(/^\s*<link rel="(?:apple-touch-)?icon"[^>]*>\s*$/gm, "")
   .replace(/^\s*<link rel="manifest"[^>]*>\s*$/gm, "")
   .replace("Installable offline Progressive Web App.", "Offline single-file app.");
 
@@ -35,8 +35,9 @@ if (/<(?:script|link)\b[^>]+(?:src|href)="(?:\.\/|\/)/i.test(html)) {
 const js = bundledFile(script[1]).replace(/<\/script/gi, "<\\/script");
 const css = bundledFile(stylesheet[1]).replace(/<\/style/gi, "<\\/style");
 html = html
-  .replace("<!-- INLINE_SCRIPT -->", `<script type="module">${js}</script>`)
-  .replace("<!-- INLINE_STYLE -->", `<style>${css}</style>`);
+  // Replacement strings interpret literal $ sequences in the bundle as substitutions.
+  .replace("<!-- INLINE_SCRIPT -->", () => `<script type="module">${js}</script>`)
+  .replace("<!-- INLINE_STYLE -->", () => `<style>${css}</style>`);
 
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(outputPath, html);

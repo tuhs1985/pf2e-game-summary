@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Summary • TUHS RPG mockup</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{background:#222;color:#eee;font:16px/1.5 Arial,sans-serif;margin:0 auto;padding:0 8px 24px;max-width:1096px;color-scheme:dark}
+h1{text-align:center;font-size:2rem;line-height:1.15;margin:16px 0 12px}
+h2{font-size:1.12rem;margin:0}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid #444;background:#181818;padding:8px}
+input,select,textarea{display:block;width:100%;line-height:1.25}
+textarea{resize:vertical}
+button{cursor:pointer;background:#333;border-color:#666;font-size:14px;padding:4px 10px;line-height:1.25;border-radius:6px}
+button:hover{background:#414141}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #9dc6ef}
+button:disabled{opacity:.35;cursor:auto}
+[aria-pressed=true]{background:#384b5e;border-color:#9dc6ef}
+header,.row,.bar{display:flex;gap:8px;align-items:center}
+header{margin:0 0 12px;flex-wrap:wrap}
+header select{flex:1}
+header button,.tabs button{padding:8px 14px;font-weight:bold}
+nav{display:flex;gap:5px}
+main{display:grid;grid-template-columns:minmax(0,53fr) minmax(0,47fr);gap:12px;align-items:start}
+article,dialog{background:#262626;padding:20px;border-radius:16px;box-shadow:0 1px 8px #0003;overflow-wrap:anywhere}
+article+article{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto}
+fieldset{margin:12px 0 0;padding:5px 10px 10px;border:1px solid #555;border-radius:14px}
+legend,small,footer{font-size:.9rem;color:#ccc}
+legend{padding:0 6px;max-width:100%;overflow-wrap:anywhere}
+.bar{justify-content:space-between;flex-wrap:wrap}
+.grow{flex:1}
+.line{display:flex;align-items:center;gap:5px;padding:6px 0;border-bottom:1px solid #444}
+.line:last-of-type{border:0}
+.name{padding:4px 0;text-align:left;background:transparent;border:none;font-size:16px;overflow-wrap:anywhere}
+.arrow{width:29px;padding:3px;font-size:16px}
+.wide,.primary{width:100%;margin-top:10px}
+.wide{background:transparent}
+.primary{background:#111;border:none;font-weight:bold;font-size:1.1rem;padding:11px}
+label{display:block;margin-top:6px}
+input[type=checkbox]{display:inline;width:17px;height:17px;vertical-align:middle;accent-color:#9dc6ef}
+dialog{width:min(440px,94vw);color:#eee;border:1px solid #555}
+dialog::backdrop{background:#000a}
+dialog .bar{margin-top:18px}
+summary{cursor:pointer;font-size:.9rem;color:#ccc;font-weight:bold}
+details{margin:10px 0 0}
+pre,.post{background:#181818;white-space:pre-wrap;border-radius:10px;border:1px solid #444;padding:16px;line-height:1.55;margin:12px 0;overflow-wrap:anywhere}
+.post strong{font-size:1.3rem}
+.post b{color:#eee}
+em{font-style:normal;color:#b8d9fe}
+footer{text-align:center;margin:12px 0}
+.jump{display:none}
+[hidden]{display:none!important}
+@media(max-width:829px){
+body{max-width:516px}main{display:block}article+article{position:static;max-height:none;margin-top:10px}
+header select{flex:1 1 70%}header nav{width:100%}header nav button{flex:1}
+.jump{display:block}article{padding:14px}
+h1{font-size:1.7rem}.line small{font-size:12px}
+button{min-height:34px}.arrow{width:34px}.line{gap:4px}
+}
+@media(max-width:380px){.line small{display:none}.tabs button{padding:7px}article{padding:10px}}
+.player,.player-head{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,1.7fr) 34px;gap:5px;align-items:center;margin-top:5px}
+.player-head{font-size:14px;color:#ccc;margin-bottom:-3px}
+.player input{padding-inline:5px}
+.player button,.remove{background:transparent;border:0;color:#ff8585;font-size:24px;padding:0;height:38px}
+.player button:hover{background:#502b2b}
+.reward,.rewardHead{display:grid;grid-template-columns:1fr 66px 34px;gap:5px;align-items:center;margin-top:5px}
+.reward .custom{grid-column:1/3}
+.rewardHead span+span{font-size:14px;color:#ccc}
+.option{padding:6px 0;border-bottom:1px solid #444}
+.option details{margin-top:3px}
+#options{max-height:33dvh;overflow:auto;padding:4px}
+.calc{margin:14px 0 10px;border-block:1px solid #555;padding:10px 0}
+.calcRow{display:grid;grid-template-columns:1fr 73px 34px;gap:5px;align-items:center;margin-top:5px}
+.calcRow.extra{grid-template-columns:14px 1fr 73px 34px;color:#9bdead}
+.calcRow .minus{color:#ff8989}
+.calcRow input{color:#eee;padding-inline:5px}
+.entry+.entry{margin-top:10px;border-top:1px solid #444;padding-top:5px}
+.adjust{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 0 19px}
+.adjust button{flex:auto;font-size:13px}
+.calc .bar{margin-top:8px}
+#settings{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#settings[hidden]{display:none}
+#settings small{grid-column:1/-1}
+@media(max-width:360px){#settings{grid-template-columns:1fr}}
+.linked{margin-top:10px}
+.linkRow{display:grid;grid-template-columns:1.1fr 1fr 34px;gap:5px;align-items:center;margin-top:5px}
+.quantities .linkRow{grid-template-columns:1.1fr 1fr 54px 34px}
+.linkRow input{padding-inline:5px}
+#linkSettings .row label{flex:1}
+.post a{color:#9dc6ef}
+</style>
+<h1>Game Summary</h1>
+<header><nav id="modes"></nav><select id="templates" aria-label="Template"></select><button onclick="editName()">Edit name</button></header>
+<main><article id="left"></article><article id="right"></article></main>
+<footer>Interactive mockup · Changes last until you reload</footer>
+<dialog id="modal"><form id="editor"></form></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const field=(name,type,value='',style='Label')=>({name,type,value,style})
+const linkedType='Linked List'
+const linkDefaults={intro:true,caption:'Statement',hint:'',title:'Item name',url:'Item URL',required:true,qty:false,add:'Add item',suppress:true,format:'Bullets',emoji:''}
+const loot={...field('Loot',linkedType,[
+ {name:'Healing Potion',url:'https://2e.aonprd.com/Equipment.aspx?ID=186',qty:'1'},
+ {name:'Striking Rune',url:'https://2e.aonprd.com/Equipment.aspx?ID=280',qty:'1'}
+]),statement:'One selection and 10 GP each',links:{...linkDefaults,caption:'Loot statement',hint:'Everyone receives 50 GP',add:'Add loot item',emoji:'💰'}}
+function linkSettings(c){
+const check=(k,label)=>`<label><input type="checkbox" id="l-${k}" ${c[k]?'checked':''}> ${label}</label>`
+const text=(k,label)=>`<label>${label}<input id="l-${k}" value="${esc(c[k])}" ${['emoji','hint'].includes(k)?'':'required'}></label>`
+return `<fieldset id="linkSettings"><legend>Linked List</legend>
+${check('intro','Include statement')}
+${text('caption','Statement label')}
+${text('hint','Statement placeholder')}
+<div class="row">${text('title','Name label')}${text('url','Link label')}</div>
+${text('add','Add button label')}
+${check('required','Require a link')}
+${check('qty','Include quantity')}
+${check('suppress','Suppress Discord link previews')}
+<div class="row">${choices('List format','l-format',['Bullets','Numbered','Plain'],c.format)}${text('emoji','Heading emoji')}</div>
+</fieldset>`
+}
+function saveLinks(f){
+const links={}
+for(let k in linkDefaults){
+const input=$('l-'+k)
+links[k]=input.type==='checkbox'?input.checked:input.value.trim()
+}
+return {...field($('title').value.trim(),linkedType,f?.type===linkedType?f.value:[],$('style').value==='Private'?'Private':'Label'),statement:f?.statement||'',links}
+}
+function changeLink(i,j,k){
+const f=item(i,j)
+if(k<0)f.value.push({name:'',url:'',qty:'1'})
+else f.value.splice(k,1)
+invalidate()
+let key=i+','+j
+$('links'+key).outerHTML=linkRows(f,key)
+if(k<0)$('links'+key).querySelector('.linkRow:last-of-type input').focus()
+}
+function linkRows(f,key){
+const c=f.links
+return `<div class="linked ${c.qty?'quantities':''}" id="links${key}">
+<b>${esc(f.name)}</b>
+${c.intro?`<label>${esc(c.caption)}<input placeholder="${esc(c.hint)}" value="${esc(f.statement)}" oninput="item(${key}).statement=this.value;invalidate()"></label>`:''}
+${f.value.length?`<div class="linkRow"><small>${esc(c.title)}</small><small>${esc(c.url)}${c.required?'':' (optional)'}</small>${c.qty?'<small>Qty</small>':''}</div>`:''}
+${f.value.map((r,k)=>`<div class="linkRow">
+<input required pattern=".*\\S.*" aria-label="${esc(c.title)} ${k+1}" value="${esc(r.name)}" oninput="item(${key}).value[${k}].name=this.value;invalidate()">
+<input type="url" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="Use an http or https link" placeholder="https://…" ${c.required?'required':''} aria-label="${esc(c.url)} ${k+1}" value="${esc(r.url)}" oninput="item(${key}).value[${k}].url=this.value;invalidate()">
+${c.qty?`<input type="number" required min="1" step="1" inputmode="numeric" aria-label="Quantity for item ${k+1}" value="${esc(r.qty)}" oninput="item(${key}).value[${k}].qty=this.value;invalidate()">`:''}
+<button class="remove" onclick="changeLink(${key},${k})" aria-label="Remove item ${k+1}">×</button></div>`).join('')}
+<button class="wide" onclick="changeLink(${key},-1)">+ ${esc(c.add)}</button></div>`
+}
+function linkedText(f,html){
+const c=f.links,body=[]
+if(c.intro&&f.statement.trim())body.push(html?esc(f.statement.trim()):f.statement.trim())
+const lines=[]
+for(let r of f.value){
+let name=r.name.trim(),url=r.url.trim()
+if(!name||(!url&&c.required))continue
+let label=html?esc(name):name.replaceAll('[','\\[').replaceAll(']','\\]')
+if(url){
+if(!/^https?:\/\//i.test(url)||!URL.canParse(url))continue
+url=new URL(url).href.replaceAll('(','%28').replaceAll(')','%29')
+label=html?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:`[${label}](${c.suppress?'<'+url+'>':url})`
+}
+let prefix=c.format==='Numbered'?(lines.length+1)+'. ':c.format==='Bullets'?(html?'• ':'- '):''
+lines.push(prefix+label+(c.qty?' × '+esc(r.qty):''))
+}
+if(lines.length)body.push(lines.join('\n'))
+if(!body.length)return ''
+const title=html?'<b>'+esc(f.name)+'</b>':'**'+f.name+'**'
+const icon=html?esc(c.emoji):c.emoji
+return (icon?icon+' '+title+' '+icon:title)+'\n'+body.join('\n\n')
+}
+const calcType='Calculated List'
+const baseCalc={desc:'Description',amount:'Value',unit:'',add:'Add entry',bonus:'Bonus',minus:'Deduction',positive:true,negative:false,decimal:false,sub:false,total:true,diff:false}
+const xp={...field('XP',calcType,[
+ {text:'Goblin ambush',value:'80',extras:[{text:'Creative solution',value:'20',sign:1}]},
+ {text:'Dragon encounter',value:'120',extras:[]}
+]),config:{...baseCalc,desc:'Encounter',amount:'XP',unit:'XP',add:'Add encounter',diff:true}}
+function calcSettings(c){
+return `<fieldset id="settings"><legend>Calculated List</legend>
+${Object.entries({desc:'Description label',amount:'Value label',unit:'Unit',add:'Add button',bonus:'Bonus label',minus:'Deduction label'}).map(([k,label])=>`<label>${label}<input id="c-${k}" value="${esc(c[k])}" ${k==='unit'?'':'required pattern=".*\\S.*"'}></label>`).join('')}
+${Object.entries({positive:'Allow bonuses',negative:'Allow deductions',decimal:'Allow decimals',sub:'Show entry subtotals',total:'Show grand total',diff:'Discord diff formatting'}).map(([k,label])=>`<label><input type="checkbox" id="c-${k}" ${c[k]?'checked':''}> ${label}</label>`).join('')}
+<small>Turning off bonuses or deductions hides those rows and excludes them from totals.</small></fieldset>`
+}
+function saveCalc(f){
+const config={}
+for(let k in baseCalc){
+const input=$('c-'+k)
+config[k]=input.type==='checkbox'?input.checked:input.value.trim()
+}
+return {...field($('title').value.trim(),calcType,f?.type===calcType?f.value:[],$('style').value==='Private'?'Private':'Label'),config}
+}
+const allowed=(c,a)=>a.sign===1?c.positive:c.negative
+const roundValue=n=>Number(n.toFixed(10))
+const amountOf=a=>Number(a.value)||0
+const subtotal=(c,e)=>roundValue(e.extras.filter(a=>allowed(c,a)).reduce((n,a)=>n+a.sign*amountOf(a),amountOf(e)))
+const grand=f=>roundValue(f.value.reduce((n,e)=>n+subtotal(f.config,e),0))
+const withUnit=(c,n)=>String(n)+(c.unit?' '+c.unit:'')
+function calcText(f,html){
+const c=f.config
+if(!f.value.length)return ''
+const lines=f.value.map(e=>{
+let parts=[e.text.trim()+' '+withUnit(c,amountOf(e))]
+for(let a of e.extras.filter(a=>allowed(c,a))){
+const sign=a.sign===1?'+':'-'
+parts.push(sign+' '+a.text.trim()+' '+sign+withUnit(c,amountOf(a)))
+}
+if(c.sub)parts.push('(subtotal '+withUnit(c,subtotal(c,e))+')')
+return parts.join('\n')
+})
+if(c.total)lines.push('(total '+withUnit(c,grand(f))+')')
+let body=lines.join('\n\n')
+if(html)return '<b>'+esc(f.name)+'</b>\n'+esc(body)
+let fence=String.fromCharCode(96).repeat(3)
+return '**'+f.name+'**\n'+(c.diff?'\n'+fence+'diff\n'+body.replaceAll(fence,'')+'\n'+fence:body)
+}
+function calcRows(f,key){
+const c=f.config
+function row(a,i,j=-1){
+let name=j<0?c.desc:a.sign===1?c.bonus:c.minus
+let args=key+','+i+','+j
+return `<div class="calcRow ${j<0?'':'extra'}">
+${j<0?'':a.sign===1?'<span>+</span>':'<span class="minus">−</span>'}
+<input required pattern=".*\\S.*" placeholder="${esc(name)}" aria-label="${esc(name)} ${i+1}" value="${esc(a.text)}" oninput="setCalc(${args},'text',this.value)">
+<input required type="number" min="0" max="999999999" step="${c.decimal?'any':'1'}" inputmode="${c.decimal?'decimal':'numeric'}" aria-label="${esc(name+' '+c.amount)} ${i+1}" value="${esc(a.value)}" oninput="setCalc(${args},'value',this.value)">
+<button class="remove" aria-label="Remove ${esc(name)} ${i+1}" onclick="changeCalc(${args},0)">×</button></div>`
+}
+return `<div class="calc" id="calc${key}"><b>${esc(f.name)}</b>
+${f.value.length?`<div class="calcRow"><small>${esc(c.desc)}</small><small>${esc(c.amount)}</small></div>`:''}
+${f.value.map((e,i)=>`<div class="entry">${row(e,i)}
+${e.extras.map((a,j)=>allowed(c,a)?row(a,i,j):'').join('')}
+<div class="adjust">${c.positive?`<button onclick="changeCalc(${key},${i},-1,1)">+ Add ${esc(c.bonus.toLowerCase())}</button>`:''}
+${c.negative?`<button onclick="changeCalc(${key},${i},-1,-1)">− Add ${esc(c.minus.toLowerCase())}</button>`:''}</div>
+${c.sub?`<small class="bar">Subtotal <output>${esc(withUnit(c,subtotal(c,e)))}</output></small>`:''}</div>`).join('')}
+<button class="wide" onclick="changeCalc(${key},-1,-1,1)">+ ${esc(c.add)}</button>
+${c.total?`<b class="bar">Total <output aria-live="polite">${esc(withUnit(c,grand(f)))}</output></b>`:''}</div>`
+}
+function setCalc(i,j,k,l,prop,v){
+const f=item(i,j),e=f.value[k],box=$('calc'+i+','+j)
+const a=l<0?e:e.extras[l]
+a[prop]=v
+invalidate()
+if(f.config.sub)box.querySelectorAll('.entry output')[k].textContent=withUnit(f.config,subtotal(f.config,e))
+if(f.config.total)box.querySelector('b output').textContent=withUnit(f.config,grand(f))
+}
+function changeCalc(i,j,k,l,sign){
+const f=item(i,j),key=i+','+j
+if(k<0)f.value.push({text:'',value:'',extras:[]})
+else if(sign)f.value[k].extras.push({text:'',value:'',sign})
+else if(l<0)f.value.splice(k,1)
+else f.value[k].extras.splice(l,1)
+invalidate()
+$('calc'+key).outerHTML=calcRows(f,key)
+if(sign){
+let entry=$('calc'+key).querySelectorAll('.entry')[k<0?f.value.length-1:k]
+Array.from(entry.querySelectorAll('input[type=text],input:not([type])')).at(-1).focus()
+}
+}
+const rewardType='Choice + quantity'
+const ribbons=Object.entries({
+Quest:'Combat Social Deception Stealth Transport Research Duel Exploration',
+Planar:'Air Wood Water Metal Earth Fire Draconic Vitality Void Outsider',
+Guild:'Guild',Event:'Spring Summer Autumn Winter'
+}).flatMap(([group,list])=>list.split(' ').map(name=>({id:name,name,group,icon:':ribbon_'+name.toLowerCase()+':',custom:name==='Guild'})))
+let optionsDraft=[],nextChoice=0
+function editOptions(focus=false){
+$('options').innerHTML=optionsDraft.map((o,i)=>`<div class="option">
+<div class="row"><input required pattern=".*\\S.*" aria-label="Choice ${i+1}" placeholder="Choice name" value="${esc(o.name)}" oninput="optionsDraft[${i}].name=this.value">
+<button type="button" class="remove" aria-label="Remove choice ${i+1}" onclick="optionsDraft.splice(${i},1);editOptions()">×</button></div>
+<details><summary>Group, emoji &amp; custom name</summary>
+<label>Group<input value="${esc(o.group)}" oninput="optionsDraft[${i}].group=this.value"></label>
+<label>Emoji or Discord code<input value="${esc(o.icon)}" oninput="optionsDraft[${i}].icon=this.value"></label>
+<label><input type="checkbox" ${o.custom?'checked':''} onchange="optionsDraft[${i}].custom=this.checked"> Ask for a name when selected</label></details></div>`).join('')
+$('empty').hidden=!!optionsDraft.length
+if(focus)$('options').lastElementChild.querySelector('input').focus()
+}
+function addOption(){
+optionsDraft.push({id:'option'+nextChoice++,name:'',group:'',icon:'',custom:false})
+editOptions(true)
+}
+function rewardRow(i,j,k){return item(i,j).value[k]}
+function rewardRows(f,key){
+const groups=new Map()
+for(let o of f.options){
+if(!groups.has(o.group))groups.set(o.group,[])
+groups.get(o.group).push(o)
+}
+return `<div id="reward${key}"><div class="rewardHead"><span>${esc(f.name)}</span><span>${f.value.length?'Qty':''}</span></div>
+${f.value.map((r,k)=>{
+let ref='rewardRow('+key+','+k+')',selected=f.options.find(o=>o.id===r.id)
+return `<div class="reward"><select required aria-label="${esc(f.name)} ${k+1}" onchange="${ref}.id=this.value;${ref}.name='';draw()">
+<option value="">Select…</option>${Array.from(groups,([group,items])=>(group?'<optgroup label="'+esc(group)+'">':'')+items.map(o=>`<option value="${esc(o.id)}" ${o.id===r.id?'selected':''}>${esc(o.name)}</option>`).join('')+(group?'</optgroup>':'')).join('')}</select>
+<input required type="number" min="1" max="9007199254740991" step="1" inputmode="numeric" aria-label="Quantity ${k+1}" value="${esc(r.qty)}" oninput="${ref}.qty=this.value;invalidate()">
+<button type="button" class="remove" aria-label="Remove reward ${k+1}" onclick="item(${key}).value.splice(${k},1);draw()">×</button>
+${selected?.custom?`<input class="custom" required pattern=".*\\S.*" placeholder="${esc(selected.name)} name" aria-label="${esc(selected.name)} name" value="${esc(r.name)}" oninput="${ref}.name=this.value;invalidate()">`:''}</div>`
+}).join('')}
+<button class="wide" onclick="item(${key}).value.push({id:'',name:'',qty:'1'});draw();$('reward${key}').querySelector('.reward:last-of-type select').focus()">+ Add entry</button></div>`
+}
+function rewardLines(f,html){
+return f.value.flatMap(r=>{
+const o=f.options.find(o=>o.id===r.id)
+if(!o||!Number.isSafeInteger(+r.qty)||+r.qty<1||o.custom&&!r.name.trim())return []
+let icon=html&&o.icon.startsWith(':ribbon_')?'🎀':o.icon
+return [[icon,o.name,o.custom?r.name.trim():'','×',String(+r.qty)].filter(Boolean).join(' ')]
+})
+}
+const games=[
+{name:'Golarion Globetrotters Society',sections:[
+{name:'Game Information',fields:[field('Game name','Text','The Sunken Archive','Title'),field('Players','Players',[{name:'Liora',id:'123456789012345678'},{name:'Torren',id:'234567890123456789'}],'Bullets'),field('Event summary','Paragraph','The party slipped beneath the flooded stacks and recovered the missing chart before the tide turned.','Body')]},
+{name:'Rewards',fields:[field('Favor','Text','','Optional'),{...field('Ribbons',rewardType,['Exploration','Research'].map(id=>({id,qty:'1',name:''})),'Bullets'),options:ribbons},xp,loot]}]},
+{name:'Friday Mystery',sections:[{name:'Case file',fields:[field('Case','Text','The Empty Ferry','Title'),field('Investigators','List',['Ellis','Noor'],'Bullets'),field('Recap','Paragraph','We followed the ferryman’s trail to Pier 4.','Body')]},{name:'Evidence',fields:[field('Clues','List',['Brass key','Torn ticket'],'Bullets'),field('GM notes','Paragraph','The ferryman is alive.','Private')]}]},
+{name:'Blank template',sections:[]}]
+let game=games[0],design=true,raw=false,result='',undo=[]
+const section=i=>game.sections[i], item=(i,j)=>section(i).fields[j]
+function snapshot(){undo.push(structuredClone(game))}
+function restore(){if(undo.length){Object.assign(game,undo.pop());draw()}}
+function move(i,j,d){snapshot();let a=j<0?game.sections:section(i).fields,k=j<0?i:j;a.splice(k+d,0,a.splice(k,1)[0]);draw()}
+function arrows(i,j,n,name){
+let k=j<0?i:j
+return [-1,1].map(d=>'<button class="arrow" aria-label="Move '+esc(name)+(d<0?' up':' down')+'" onclick="move('+i+','+j+','+d+')" '+(k+d<0||k+d>=n?'disabled':'')+'>'+(d<0?'↑':'↓')+'</button>').join('')
+}
+function changeMode(d){design=d;draw();window.scrollTo(0,0)}
+function draw(){
+result=''
+$('templates').innerHTML=games.map((g,i)=>'<option value="'+i+'" '+(game===g?'selected':'')+'>'+esc(g.name)+'</option>').join('')
+$('modes').innerHTML=['Session','Designer'].map((t,i)=>'<button aria-pressed="'+(!!i===design)+'" onclick="changeMode('+!!i+')">'+t+'</button>').join('')
+$('left').innerHTML=design?outline():session()
+preview()
+}
+$('templates').onchange=e=>{game=games[e.target.value];undo=[];draw()}
+function outline(){return `<div class="bar"><h2>Template designer</h2><nav><button onclick="restore()" ${undo.length?'':'disabled'}>Undo</button><button class="jump" onclick="$('right').scrollIntoView()">Preview ↓</button></nav></div>
+${game.sections.map((s,i)=>`<fieldset><legend>${esc(s.name)}</legend>
+<div class="bar"><button onclick="edit(${i},-1)">Edit section</button><nav>${arrows(i,-1,game.sections.length,s.name)}</nav></div>
+${s.fields.map((f,j)=>`<div class="line"><button class="name grow" onclick="edit(${i},${j})">${esc(f.name)}</button><small>${f.style==='Private'?'Private':f.type}</small><button onclick="edit(${i},${j})">Edit</button>${arrows(i,j,s.fields.length,f.name)}</div>`).join('')}
+<button class="wide" onclick="edit(${i},${s.fields.length})">+ Add field</button></fieldset>`).join('')}
+<button class="wide" onclick="edit(${game.sections.length},-1)">+ Add section</button>
+<button class="primary" onclick="changeMode(false)">Use template</button>`}
+const validID=id=>/^[1-9][0-9]{16,19}$/.test(id)&&BigInt(id)<2n**64n
+let draftPlayers=[]
+function players(rows,key){
+let ref=key?'item('+key+').value':'draftPlayers'
+return `${rows.length?'<div class="player-head"><span>Name</span><span>Discord user ID</span></div>':''}
+${rows.map((p,k)=>`<div class="player">
+<input aria-label="Player ${k+1} name" required pattern=".*\\S.*" value="${esc(p.name)}" oninput="${ref}[${k}].name=this.value;invalidate()">
+<input aria-label="Player ${k+1} Discord user ID" required type="text" inputmode="numeric" placeholder="Paste user ID" value="${esc(p.id)}" oninput="this.setCustomValidity('');${ref}[${k}].id=this.value.trim();invalidate()">
+<button type="button" aria-label="Remove player ${k+1}" title="Remove player" onclick="updatePlayers('${key}',${k})">×</button></div>`).join('')}
+${rows.some(p=>['123456789012345678','234567890123456789'].includes(p.id))?'<small>Replace example IDs before sharing.</small>':''}
+<button type="button" class="wide" onclick="updatePlayers('${key}',-1)">+ Add player</button>`
+}
+function updatePlayers(key,k){
+let rows=key?item(...key.split(',')).value:draftPlayers
+if(k<0)rows.push({name:'',id:''})
+else rows.splice(k,1)
+if(key)draw()
+else $('roster').innerHTML=players(rows,'')
+if(k<0)(key?$('rows'+key):$('roster')).querySelector('.player:last-of-type input').focus()
+}
+function checkPlayers(root){
+for(let input of root.querySelectorAll('.player input')){
+if(input.inputMode==='numeric')input.setCustomValidity(validID(input.value.trim())?'':'Paste a numeric Discord user ID, not an @name.')
+if(!input.reportValidity())return false
+}
+return true
+}
+function session(){return `<h2>Session</h2>${game.sections.map((s,i)=>`<fieldset><legend>${esc(s.name)}</legend>${s.fields.map((f,j)=>{
+let key=i+','+j
+let control=f.type===linkedType?linkRows(f,key):f.type===calcType?calcRows(f,key):f.type===rewardType?rewardRows(f,key):f.type==='Players'?`<div id="rows${key}"><label>${esc(f.name)}</label>${players(f.value,key)}</div>`:f.type==='List'?`<label>${esc(f.name)}</label>${f.value.map((v,k)=>`<div class="row" style="margin-top:5px"><input aria-label="${esc(f.name)} ${k+1}" value="${esc(v)}" oninput="item(${key}).value[${k}]=this.value;invalidate()"><button aria-label="Remove entry ${k+1}" onclick="item(${key}).value.splice(${k},1);draw()">×</button></div>`).join('')}<button class="wide" onclick="item(${key}).value.push('');draw();this.focus()">+ Add entry</button>`:
+`<label>${esc(f.name)}${f.style==='Private'?' (private)':''}${f.type==='Paragraph'?`<textarea rows="4" oninput="item(${key}).value=this.value;invalidate()">${esc(f.value)}</textarea>`:`<input type="${f.type.toLowerCase()}" value="${esc(f.value)}" oninput="item(${key}).value=this.value;invalidate()">`}</label>`
+return f.style==='Optional'?`<details ${String(f.value)?'open':''}><summary>${esc(f.name)} (optional)</summary>${control}</details>`:control
+}).join('')}</fieldset>`).join('')}
+${game.sections.length?'<button class="primary" onclick="generate()">Generate Summary</button>':'<p>Add sections and fields in Designer to get started.</p>'}`}
+function message(html){
+let parts=[]
+for(let s of game.sections)for(let f of s.fields){
+if(f.style==='Private')continue
+if(f.type===linkedType){let text=linkedText(f,html);if(text)parts.push(text);continue}
+if(f.type===calcType){let text=calcText(f,html);if(text)parts.push(text);continue}
+let values=f.type===rewardType?rewardLines(f,html):f.type==='Players'?f.value.filter(p=>p.name.trim()&&validID(p.id)).map(p=>'<@'+p.id+'> as '+p.name.trim()):[f.value].flat().map(x=>x.trim()).filter(Boolean)
+if(!values.length)continue
+let label=html?esc(f.name):f.name
+let v=values.map(x=>(f.style==='Bullets'?(html?'• ':'- '):'')+(html?esc(x):x)).join('\n')
+if(html&&f.type==='Players')v=v.replace(/&lt;@(\d+)&gt;/g,'<em>@$1</em>')
+if(f.style==='Title')parts.push(html?'<strong>'+v+'</strong>':'# **'+v+'**')
+else if(f.style==='Body')parts.push(v)
+else parts.push((html?'<b>'+label+'</b>':'**'+label+'**')+(['Players','List',rewardType].includes(f.type)?'\n':' — ')+v)
+}
+return parts.join('\n\n')
+}
+function invalidate(){if(result){result='';preview()}}
+function preview(){
+$('right').innerHTML=design?`<div class="bar"><h2>Sample message</h2><nav class="tabs"><button aria-pressed="${!raw}" onclick="raw=false;preview()">Preview</button><button aria-pressed="${raw}" onclick="raw=true;preview()">Markdown</button></nav></div>
+<div class="post">${(raw?esc(message(false)):message(true))||'Add a field with a sample value to see it here.'}</div>
+<small>Edit a field to change how it appears here. Private fields stay out of the message.</small>
+<button class="wide jump" onclick="window.scrollTo(0,0)">↑ Designer</button>`:
+`<h2>Summary</h2>${result?'<pre>'+esc(result)+'</pre><button class="primary" onclick="copyText()">Copy summary</button><small role="status" id="status"></small>':'<p>Choose Generate Summary when your session is ready.</p>'}`
+}
+function generate(){if(!checkPlayers($('left')))return;for(const el of $('left').querySelectorAll('.reward input,.reward select,.calc input,.linked input')){if(el.type==='url')el.setCustomValidity(el.value&&!URL.canParse(el.value)?'Enter a valid link.':'');if(!el.validity.valid){let d=el.closest('details');if(d)d.open=true;el.reportValidity();return}}result=message(false);preview();if(result)copyText();else $('right').innerHTML='<p>Enter a public field to generate a summary.</p>';if(innerWidth<830)$('right').scrollIntoView()}
+async function copyText(){let status=$('status');try{await navigator.clipboard.writeText(result);status.textContent='Summary copied.'}catch{status.textContent='Clipboard unavailable. Select the summary and copy it manually.'}}
+function show(title,content,save,remove){
+$('editor').innerHTML=`<h2>${title}</h2>${content}<div class="bar"><span>${remove?'<button type="button" id="del">Remove</button>':''}</span><nav><button type="button" onclick="$('modal').close()">Cancel</button><button aria-pressed="true">Save</button></nav></div>`
+function finish(action){snapshot();action();$('modal').close();draw()}
+if(remove)$('del').onclick=()=>finish(remove)
+$('editor').onsubmit=e=>{e.preventDefault();if($('kind')?.value===rewardType&&!optionsDraft.length){addOption();return}if(checkPlayers($('editor'))&&$('title').value.trim())finish(save)}
+$('modal').showModal()
+}
+const nameInput=v=>'<label>Name<input id="title" required pattern=".*\\S.*" value="'+esc(v)+'"></label>'
+function editName(){show('Template name',nameInput(game.name),()=>game.name=$('title').value.trim())}
+function choices(name,id,values,v){return '<label>'+name+'<select id="'+id+'">'+values.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'}
+function edit(i,j){
+let group=j<0,a=group?game.sections:section(i).fields,k=group?i:j,f=a[k]
+let body=nameInput(f?.name||'')
+draftPlayers=f?.type==='Players'?structuredClone(f.value):[]
+optionsDraft=structuredClone(f?.options||[{id:'first',name:'',group:'',icon:'',custom:false}])
+if(!group)body+=choices('Field type','kind',['Text','Paragraph','List','Players','Number',rewardType,calcType,linkedType],f?.type)+choices('Message style','style',['Label','Title','Body','Bullets','Optional','Private'],f?.style)+linkSettings(f?.links||linkDefaults)+calcSettings(f?.config||baseCalc)+`<div id="roster"></div><fieldset id="catalog"><legend>Dropdown choices</legend><div id="options"></div><small id="empty">Add at least one choice.</small><button type="button" class="wide" onclick="addOption()">+ Add choice</button></fieldset><div id="regular"><label>Session value<textarea rows="4" id="val">${[linkedType,calcType,rewardType,'Players'].includes(f?.type)?'':esc([f?.value||''].flat().join('\n'))}</textarea></label><small>Use one line per list entry. Private fields are never copied.</small></div>`
+show((f?'Edit ':'Add ')+(group?'section':'field'),body,()=>{
+let name=$('title').value.trim()
+if(group)a[k]={name,fields:f?.fields||[]}
+else if($('kind').value===linkedType)a[k]=saveLinks(f)
+else if($('kind').value===calcType)a[k]=saveCalc(f)
+else if($('kind').value===rewardType){
+let rows=f?.type===rewardType?f.value.map(r=>optionsDraft.some(o=>o.id===r.id)?r:{...r,id:'',name:''}):[]
+a[k]={...field(name,rewardType,rows,$('style').value),options:optionsDraft}
+}
+else{let v=$('val').value,t=$('kind').value;a[k]=field(name,t,t==='Players'?draftPlayers:t==='List'?v.split('\n').filter(Boolean):v,$('style').value)}
+},f?()=>a.splice(k,1):null)
+if(!group){
+const validate=()=>{$('val').setCustomValidity($('kind').value==='Number'&&$('val').value&&!/^-?\d+(\.\d+)?$/.test($('val').value)?'Enter a number.':'')}
+function syncType(){
+let roster=$('kind').value==='Players'
+let catalog=$('kind').value===rewardType
+$('catalog').hidden=!catalog
+$('catalog').disabled=!catalog
+let linked=$('kind').value===linkedType
+$('linkSettings').hidden=$('linkSettings').disabled=!linked
+let calc=$('kind').value===calcType
+$('settings').hidden=$('settings').disabled=!calc
+for(let o of $('style').options)o.hidden=(calc||linked)&&!['Private','Label'].includes(o.value)
+if((calc||linked)&&$('style').value!=='Private')$('style').value='Label'
+$('regular').hidden=roster||catalog||calc||linked
+if(catalog)editOptions()
+$('roster').innerHTML=roster?players(draftPlayers,''):''
+validate()
+}
+$('kind').onchange=syncType;$('val').oninput=validate;syncType()
+}
+}
+if(['#xp','#loot'].includes(location.hash))design=false
+draw()
+if(location.hash==='#xp')document.querySelector('.calc').scrollIntoView({block:'center'})
+if(location.hash==='#loot')document.querySelector('.linked').scrollIntoView({block:'center'})
+</script></html>

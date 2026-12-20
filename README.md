@@ -1,35 +1,62 @@
-# PF2e Game Summary
+# Game Summary V2
 
-A client-side app for composing a Discord game summary. The form supports players, ribbons, XP entries with bonuses, and loot links. Generate Summary displays the Discord Markdown and attempts to copy it.
+[Open Game Summary](https://summary.tuhsrpg.com/) to compose tabletop recaps for Discord or plain text. Fill in a **Session** after a game or use **Designer** to build a reusable form. Start with Golarion Globetrotters Society, Simple Recap, a blank form or an imported template.
 
-## Run locally
+V2 is an installable progressive web app (PWA). Open it online once so the browser can cache it for offline use. Templates and drafts stay on your device. Use **Share template** for a reusable design or **Export session** for a private backup, including player IDs and private notes.
 
-From this folder:
+- [Read the guide](docs/v2-guide.md) for player IDs, rewards, calculations, layout, backups and phone instructions.
+- [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
+- [Verification notes](docs/v2-verification.md) list test coverage and outstanding physical phone checks.
+
+## Run locally or build the web app
+
+Use Node.js 24 and npm in this repository.
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. To build and preview the production PWA:
+Open the local URL printed by Vite. The production build includes an installable web app and service worker. To test it on localhost, run the following commands and allow the first load to finish caching before going offline.
 
 ```powershell
 npm run build
 npm run preview
 ```
 
-The PWA works offline after its first successful load in a supported browser.
+## Publish to GitHub Pages
 
-## Share one file
-
-After `npm ci`, run:
+Push source changes to `main`. To update the live site from the reviewed checkout, run the following separately.
 
 ```powershell
-npm run build:single
+npm run deploy
 ```
 
-Download `Game-Summary.html` from the [latest GitHub release](https://github.com/tuhs1985/pf2e-game-summary/releases/latest), or share your local `dist-single/Game-Summary.html`. The recipient downloads that one file and double-clicks it to open in a browser. It runs offline and does not require Node or an installer on their computer. This build does not include the PWA install and update features. The normal `npm run build` command still produces the PWA in `dist/`.
+The predeploy step runs the production build. The `gh-pages` package publishes only `dist/` to the root of the `gh-pages` branch. Keep `public/CNAME` set to `summary.tuhsrpg.com` and HTTPS enforcement enabled in Pages. Check the new site in a fresh browser profile, then reload offline after the service worker activates.
 
-## Future hosting
+The single-file build is a local compatibility test fixture. V2 distribution uses the hosted PWA. No HTML release attachment is published.
 
-The source is available in this repository if GitHub Pages hosting is desired later. Pages is not enabled; the downloadable release works without hosting.
+## Check a change
+
+```powershell
+npm run typecheck
+npm test
+npm run test:browser
+npm run build
+npm run build:single
+npm run test:dist
+```
+
+Browser tests run in isolated headless profiles with an isolated clipboard stub. The default browser is installed Microsoft Edge. For a second engine in PowerShell, run the following in the project directory.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD 'node_modules\.cache\pw-browsers'
+npx playwright install webkit
+$env:BROWSER_CHANNEL = 'webkit'
+npm run test:browser
+npm run test:dist
+Remove-Item Env:BROWSER_CHANNEL
+Remove-Item Env:PLAYWRIGHT_BROWSERS_PATH
+```
+
+Run `npm run test:dist` after both builds. It opens the HTML directly, checks offline web reloads and transfers a private session between isolated desktop and mobile profiles. See the [OpenSpec change](openspec/changes/customizable-session-summary/proposal.md) for the acceptance criteria.

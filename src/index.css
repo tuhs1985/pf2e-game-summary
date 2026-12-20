@@ -1,74 +1,193 @@
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: dark light;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* PF2e Crafting family: charcoal cards, rounded corners, soft focus accent */
-:root {
-  --bg: #222;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  color-scheme: dark;
   --card: #262626;
-  --card-alt: #181818;
-  --border: #444;
-  --border-soft: #555;
-  --text: #eee;
-  --text-muted: #ccc;
-  --accent: #646cff;
-  --accent-soft: #384b5e;
-  --danger: #e06c75;
-  --radius: 0.6rem;
+  --muted: #ccc;
+  --ink: #eee;
+  --input: #181818;
+  --line: #555;
+  --accent: #9dc6ef;
+  --danger: #ff9797;
+  color: var(--ink);
+  background: #222;
+  -webkit-text-size-adjust: 100%;
 }
-
 * {
   box-sizing: border-box;
+  min-width: 0;
 }
-
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  min-width: 320px;
-  min-height: 100vh;
+  padding: 0 8px 24px;
+  overflow-wrap: anywhere;
 }
-
 #root {
-  min-height: 100vh;
+  max-width: 1080px;
+  margin: auto;
 }
-
-a {
-  font-weight: 500;
-  color: var(--accent);
-  text-decoration: inherit;
+h1 {
+  text-align: center;
+  font-size: 2rem;
+  line-height: 1.15;
+  margin: 16px 0 12px;
 }
-a:hover {
-  color: #535bf2;
-}
-
-h1,
-h2 {
+h2,
+h3,
+p,
+pre {
   margin: 0;
 }
-
-button {
-  font-family: inherit;
+h2 {
+  font-size: 1.12rem;
 }
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light dark;
-    color: #213547;
-    background-color: #ffffff;
+h3 {
+  font-size: 1rem;
+}
+small,
+legend,
+summary {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.25;
+  border: 1px solid #444;
+  background: var(--input);
+  border-radius: 8px;
+}
+input,
+textarea,
+select {
+  padding: 8px;
+  display: block;
+  width: 100%;
+  height: max(38px, calc(1.25em + 18px));
+}
+select {
+  appearance: none;
+  padding: 0 26px 0 8px;
+  line-height: normal;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 13px center,
+    right 8px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
   }
-  a:hover {
-    color: #747bff;
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+}
+textarea {
+  height: auto;
+  min-height: 72px;
+  resize: vertical;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  font-size: 14px;
+  background: #333;
+  border-radius: 6px;
+  border-color: #666;
+  padding: 4px 10px;
+  min-height: 28px;
+}
+button:hover:not(:disabled) {
+  background: #454545;
+}
+button[aria-pressed="true"],
+button[aria-pressed="true"]:hover {
+  background: #384b5e;
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+[hidden] {
+  display: none !important;
+}
+a {
+  color: var(--accent);
+}
+summary {
+  font-weight: bold;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--input);
+  border: 1px solid #444;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 0.96rem;
+  user-select: text;
+}
+fieldset {
+  margin: 0;
+  padding: 5px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+legend {
+  padding: 0 6px;
+  max-width: 100%;
+}
+dialog {
+  width: min(510px, 94vw);
+  max-height: 92vh;
+  max-height: 92dvh;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 0 18px;
+  background: var(--card);
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #000b;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 829px) {
+  #root {
+    max-width: 500px;
+  }
+  h1 {
+    font-size: 1.7rem;
+  }
+  button {
+    min-height: 34px;
+  }
+  summary {
+    padding: 5px 0;
   }
 }
