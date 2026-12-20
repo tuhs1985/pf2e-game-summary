@@ -4,12 +4,17 @@ const browser = window.matchMedia("(display-mode: browser)");
 
 function subscribe(notify: () => void) {
   browser.addEventListener("change", notify);
-  return () => browser.removeEventListener("change", notify);
+  document.addEventListener("fullscreenchange", notify);
+  return () => {
+    browser.removeEventListener("change", notify);
+    document.removeEventListener("fullscreenchange", notify);
+  };
 }
 
 function inBrowser() {
   // Some iOS home-screen launches report their mode only on navigator.
-  return browser.matches && !("standalone" in navigator && navigator.standalone === true);
+  const homeScreen = "standalone" in navigator && navigator.standalone === true;
+  return browser.matches && !document.fullscreenElement && !homeScreen;
 }
 
 export function PortalLink() {

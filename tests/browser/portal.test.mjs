@@ -43,6 +43,17 @@ test("a phone tap reveals Return before a second tap navigates", async (t) => {
   await p.waitForURL(portal);
 });
 
+test("Return hides during page fullscreen and returns after exit", async (t) => {
+  const p = await screen(t);
+  if (!(await p.evaluate(() => document.fullscreenEnabled)))
+    return t.skip("Fullscreen API unavailable in this browser");
+  await back(p).waitFor();
+  await p.evaluate(() => document.documentElement.requestFullscreen());
+  await back(p).waitFor({ state: "detached" });
+  await p.evaluate(() => document.exitFullscreen());
+  await back(p).waitFor();
+});
+
 test("Return follows the display mode and stays hidden on iOS home screens", async (t) => {
   const p = await screen(t, 390);
   await p.addInitScript(() => {
