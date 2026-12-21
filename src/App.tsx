@@ -140,6 +140,13 @@ function Workspace({ storage }: { storage: Storage | null }) {
     close();
     window.scrollTo(0, 0);
   }
+  const saveStatus = dirty
+    ? "Save the template to keep and share your edits."
+    : storage && !saveError
+      ? saved === library
+        ? "Saved on this device"
+        : "Saving…"
+      : "In memory only";
   return (
     <>
       <div className="workspace-header">
@@ -184,6 +191,7 @@ function Workspace({ storage }: { storage: Storage | null }) {
       )}
       {design ? (
         <Designer
+          saveStatus={saveStatus}
           key={template.id + ":" + (blank ? "new" : template.revision)}
           template={template}
           isNew={!!blank}
@@ -196,6 +204,7 @@ function Workspace({ storage }: { storage: Storage | null }) {
         />
       ) : (
         <Session
+          saveStatus={saveStatus}
           key={draft.id}
           draft={draft}
           update={update}
@@ -250,24 +259,6 @@ function Workspace({ storage }: { storage: Storage | null }) {
           }
         />
       )}
-      <footer>
-        <div>
-          {dirty
-            ? "Save the template to keep and share your edits."
-            : storage && !saveError
-              ? saved === library
-                ? "Saved on this device"
-                : "Saving…"
-              : "In memory only"}
-        </div>
-        <a
-          href="https://github.com/tuhs1985/pf2e-game-summary"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View on GitHub / Report Issues
-        </a>
-      </footer>
     </>
   );
 }
