@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Website 2.2.2
+
+- **Fix** Update the browser and installed app icons to read RPGSUM.
+
 ### Website 2.2.1
 
 - **Fix** Scroll the full form and results columns independently on wide screens. The save status and GitHub link now scroll with the results.
