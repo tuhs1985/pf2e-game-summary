@@ -114,12 +114,25 @@ test("instructions, form and preview scroll separately on desktop and together o
   await fill(p, "Event summary", "A long adventure.\n".repeat(40));
   await click(p, "Generate Summary");
   await button(p, "Copy summary").waitFor();
+  const panes = p.locator("main > div");
+  const layout = () => panes.evaluateAll(([left, right]) => ({
+    fullHeight: [left, right].every(el => Math.abs(el.getBoundingClientRect().bottom - innerHeight) < 1),
+    footerInResults: right.contains(document.querySelector("footer")),
+    positions: [left.scrollTop, right.scrollTop],
+  }));
+  await panes.evaluateAll(([left, right]) => {
+    left.scrollTop = 80;
+    right.scrollTop = 60;
+  });
+  const expected = { fullHeight: true, footerInResults: true, positions: [80, 60] };
+  assert.deepEqual(await layout(), expected);
   await button(p, "Show Instructions").press("Enter");
+  assert.deepEqual(await layout(), expected);
   for (const width of [1120, 830, 829, 390, 960]) {
     await p.setViewportSize({ width, height: 520 });
     const wide = width >= 830;
     const state = await p.evaluate(() => {
-      const [help, form, output] = document.querySelectorAll(".workspace-header, main > .card");
+      const [help, form, output] = document.querySelectorAll(".workspace-header, main > div");
       window.scrollTo(0, 0);
       help.scrollTop = form.scrollTop = output.scrollTop = 0;
       const positions = () => [help.scrollTop, form.scrollTop, output.scrollTop, window.scrollY];
@@ -168,7 +181,7 @@ test("keyboard moves, duplicates, updates sections and checks deletion before un
   await key("Duplicate section Rewards");
   await key("Move section Rewards copy up");
   const legends = () =>
-    p.locator("main > article:first-child > fieldset > legend").allTextContents();
+    p.locator(".entry-pane > article > fieldset > legend").allTextContents();
   assert.deepEqual(await legends(), ["Game Information", "Rewards copy", "Rewards"]);
   await key("Edit section Rewards copy");
   await fill(dialog(p), "Section name", "Other rewards");

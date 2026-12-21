@@ -1,4 +1,5 @@
 import { useState, useRef, type ReactNode } from "react";
+import { WorkspacePanes } from "./WorkspacePanes.tsx";
 import {
   duplicateSection,
   duplicateField,
@@ -33,6 +34,7 @@ function copyName(value: string, n = 1) {
   return value.slice(0, limits.name - suffix.length).trimEnd() + suffix;
 }
 type Props = {
+  saveStatus: string;
   template: Template;
   isNew: boolean;
   onDelete?: () => void;
@@ -91,7 +93,15 @@ function SectionEditor({
   );
 }
 
-export function Designer({ template, isNew, save, onDelete, nameUsed, onDirty }: Props) {
+export function Designer({
+  template,
+  isNew,
+  save,
+  onDelete,
+  nameUsed,
+  onDirty,
+  saveStatus,
+}: Props) {
   const [t, set] = useState(template);
   const [history, setHistory] = useState<Template[]>([]);
   const [selection, select] = useState<Selection>();
@@ -284,107 +294,113 @@ export function Designer({ template, isNew, save, onDelete, nameUsed, onDirty }:
     </fieldset>
   ));
   return (
-    <main>
-      <article className="card">
-        <div className="bar">
-          <h2>Template designer</h2>
-          <nav>
-            <button onClick={undo} disabled={!history.length}>
-              Undo
-            </button>
-            <button className="jump" onClick={() => preview.current?.scrollIntoView()}>
-              Preview ↓
-            </button>
-          </nav>
-        </div>
-        <TextBox label="Template name" value={t.name} onChange={(name) => commit({ ...t, name })} />
-        <div className="bar">
-          <small>
-            {original
-              ? "Starter · edits save as a copy"
-              : changed
-                ? "Unsaved changes"
-                : "Revision " + t.revision}
-          </small>
-          <div className="row">
-            <button onClick={() => commit(freshCopy())}>Duplicate template</button>
-            {onDelete && t.id === template.id && (
-              <button className="bad" onClick={onDelete}>
-                Delete template
+    <>
+      <WorkspacePanes saveStatus={saveStatus}>
+        <article className="card">
+          <div className="bar">
+            <h2>Template designer</h2>
+            <nav>
+              <button onClick={undo} disabled={!history.length}>
+                Undo
               </button>
-            )}
-          </div>
-        </div>
-        <nav className="tabs">
-          <button aria-pressed={!layoutMode} onClick={() => layout(false)}>
-            Form
-          </button>
-          <button aria-pressed={layoutMode} onClick={() => layout(true)}>
-            Message layout
-          </button>
-        </nav>
-        {layoutMode ? (
-          <Layout t={t} commit={commit} />
-        ) : (
-          <>
-            {sections}
-            <DialogButton className="wide" onClick={() => select({ kind: "section" })}>
-              + Add section
-            </DialogButton>
-          </>
-        )}
-        {error && (
-          <p className="bad" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="row design-actions">
-          <button className="grow" disabled={!changed} onClick={() => finish(false)}>
-            Save template
-          </button>
-          <button className="primary grow" onClick={() => finish(true)}>
-            Use template
-          </button>
-        </div>
-      </article>
-      <article ref={preview} className="card side">
-        <div className="bar">
-          <h2>{formMode ? "Sample form" : "Sample message"}</h2>
-          <button onClick={() => form(!formMode)}>{formMode ? "Message" : "Try form"}</button>
-        </div>
-        {formMode ? (
-          <SessionFields t={t} values={values} change={tryValues} />
-        ) : (
-          <>
-            <nav className="tabs sample-tabs">
-              <button aria-pressed={format === "preview"} onClick={() => setFormat("preview")}>
-                Preview
-              </button>
-              <button aria-pressed={format === "discord"} onClick={() => setFormat("discord")}>
-                Markdown
-              </button>
-              <button aria-pressed={format === "plain"} onClick={() => setFormat("plain")}>
-                Plain text
+              <button className="jump" onClick={() => preview.current?.scrollIntoView()}>
+                Preview ↓
               </button>
             </nav>
-            {format !== "plain" && <DiscordCount text={sample} />}
-            {!sample ? (
-              <p>Choose Try form to enter sample values.</p>
-            ) : format === "preview" ? (
-              <Preview content={sample} />
-            ) : (
-              <pre>{sample}</pre>
-            )}
-          </>
-        )}
-        <small>Sample entries stay separate from sessions and shared templates.</small>
-        <div className="bar">
-          <button onClick={() => test({})}>Reset sample</button>
-          <button className="jump" onClick={() => window.scrollTo(0, 0)}>
-            ↑ Designer
-          </button>
-        </div>
-      </article>
+          </div>
+          <TextBox
+            label="Template name"
+            value={t.name}
+            onChange={(name) => commit({ ...t, name })}
+          />
+          <div className="bar">
+            <small>
+              {original
+                ? "Starter · edits save as a copy"
+                : changed
+                  ? "Unsaved changes"
+                  : "Revision " + t.revision}
+            </small>
+            <div className="row">
+              <button onClick={() => commit(freshCopy())}>Duplicate template</button>
+              {onDelete && t.id === template.id && (
+                <button className="bad" onClick={onDelete}>
+                  Delete template
+                </button>
+              )}
+            </div>
+          </div>
+          <nav className="tabs">
+            <button aria-pressed={!layoutMode} onClick={() => layout(false)}>
+              Form
+            </button>
+            <button aria-pressed={layoutMode} onClick={() => layout(true)}>
+              Message layout
+            </button>
+          </nav>
+          {layoutMode ? (
+            <Layout t={t} commit={commit} />
+          ) : (
+            <>
+              {sections}
+              <DialogButton className="wide" onClick={() => select({ kind: "section" })}>
+                + Add section
+              </DialogButton>
+            </>
+          )}
+          {error && (
+            <p className="bad" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="row design-actions">
+            <button className="grow" disabled={!changed} onClick={() => finish(false)}>
+              Save template
+            </button>
+            <button className="primary grow" onClick={() => finish(true)}>
+              Use template
+            </button>
+          </div>
+        </article>
+        <article ref={preview} className="card side">
+          <div className="bar">
+            <h2>{formMode ? "Sample form" : "Sample message"}</h2>
+            <button onClick={() => form(!formMode)}>{formMode ? "Message" : "Try form"}</button>
+          </div>
+          {formMode ? (
+            <SessionFields t={t} values={values} change={tryValues} />
+          ) : (
+            <>
+              <nav className="tabs sample-tabs">
+                <button aria-pressed={format === "preview"} onClick={() => setFormat("preview")}>
+                  Preview
+                </button>
+                <button aria-pressed={format === "discord"} onClick={() => setFormat("discord")}>
+                  Markdown
+                </button>
+                <button aria-pressed={format === "plain"} onClick={() => setFormat("plain")}>
+                  Plain text
+                </button>
+              </nav>
+              {format !== "plain" && <DiscordCount text={sample} />}
+              {!sample ? (
+                <p>Choose Try form to enter sample values.</p>
+              ) : format === "preview" ? (
+                <Preview content={sample} />
+              ) : (
+                <pre>{sample}</pre>
+              )}
+            </>
+          )}
+          <small>Sample entries stay separate from sessions and shared templates.</small>
+          <div className="bar">
+            <button onClick={() => test({})}>Reset sample</button>
+            <button className="jump" onClick={() => window.scrollTo(0, 0)}>
+              ↑ Designer
+            </button>
+          </div>
+        </article>
+      </WorkspacePanes>
       {selection?.kind === "field" && (
         <FieldEditor
           t={t}
@@ -413,6 +429,6 @@ export function Designer({ template, isNew, save, onDelete, nameUsed, onDirty }:
           }}
         />
       )}
-    </main>
+    </>
   );
 }

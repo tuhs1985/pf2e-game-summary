@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Website 2.2.1
+
+- **Fix** Scroll the full form and results columns independently on wide screens. The save status and GitHub link now scroll with the results.
+
 ### Website 2.2.0
 
 - **Feature** Browse curated templates from GitHub under Files, preview the fields and save an independent copy for offline use.

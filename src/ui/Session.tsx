@@ -1,4 +1,5 @@
 import { useState, useRef, type ReactNode } from "react";
+import { WorkspacePanes } from "./WorkspacePanes.tsx";
 import {
   type Template,
   type Answers,
@@ -235,6 +236,7 @@ function showError(first: Issue) {
   if (target) requestAnimationFrame(() => focusControl(target.id));
 }
 export function Session({
+  saveStatus,
   draft,
   update,
   actions,
@@ -242,6 +244,7 @@ export function Session({
   draft: Draft;
   update: (draft: Draft) => void;
   actions: ReactNode;
+  saveStatus: string;
 }) {
   const [report, setReport] = useState(false);
   const [output, setOutput] = useState("");
@@ -287,7 +290,7 @@ export function Session({
     requestAnimationFrame(() => pane.current?.scrollIntoView({ block: "nearest" }));
   }
   return (
-    <main>
+    <WorkspacePanes saveStatus={saveStatus}>
       <form
         className="card"
         noValidate
@@ -345,6 +348,6 @@ export function Session({
           !notice && <p>Use Generate Summary to see and copy your post.</p>
         )}
       </article>
-    </main>
+    </WorkspacePanes>
   );
 }
