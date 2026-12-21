@@ -35,6 +35,27 @@ The app SHALL follow TUHS RPG typography, dark colors, compact buttons and field
 - **WHEN** a keyboard user opens Designer on a wide screen
 - **THEN** they can move fields using buttons or a destination picker and see the sample message beside the form.
 
+### Requirement: Responsive workspace scrolling
+Session and Designer SHALL use independent scrolling regions at widths of 830 CSS pixels and above and a single scrolling page below that breakpoint.
+
+#### Scenario: Desktop workspace
+- **WHEN** the form or results overflow on a desktop
+- **THEN** both panes extend to the viewport bottom beneath the shared header, and scrolling either pane leaves the other pane and the page stationary.
+- **AND** the save status and GitHub link scroll with the results below the output.
+
+#### Scenario: Expanded desktop instructions
+- **WHEN** a user opens instructions after scrolling both panes
+- **THEN** the panes retain their scroll positions and resize to fill the remaining height.
+- **AND** the title and instructions span both panes in a header capped at 45% of the dynamic viewport height that scrolls independently when content overflows.
+
+#### Scenario: Narrow workspace
+- **WHEN** the viewport is narrower than 830 CSS pixels
+- **THEN** the title, uncapped instructions, workspace controls, form, results and footer scroll together in document order without separate vertical scrollbars for the header or panes.
+
+#### Scenario: Resizing across the breakpoint
+- **WHEN** the viewport changes between the two layouts
+- **THEN** the current view, entered values and generated output remain available without horizontal page scrolling.
+
 ### Requirement: Actionable validation
 The app SHALL ignore blank optional rows and block generation for partial or invalid visible entries.
 

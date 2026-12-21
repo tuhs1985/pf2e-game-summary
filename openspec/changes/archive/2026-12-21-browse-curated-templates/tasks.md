@@ -9,4 +9,6 @@
 
 Both builds, 47 unit tests, 41 browser tests and 5 distribution tests passed. Tests simulated the new folder endpoint. In an isolated phone profile, the standalone file also imported both live GitHub files using a test-only redirect to the existing docs/examples folder. The curated copies matched those local examples byte for byte.
 
-After authorized publication, verify that the actual main branch templates folder lists only Covalon and GGS in the hosted app. No live catalog deployment was performed here.
+## Live verification
+
+On 2026-12-21, the hosted 2.2.1 app listed only Covalon and GGS from the public templates folder on main. The catalog and both files returned HTTP 200. In a fresh browser profile, Covalon imported at 390 CSS pixels and GGS at 1120 CSS pixels after preview and confirmation. GGS generated a summary. Both copies retained their entered values after an offline reload from the service worker.
