@@ -10,6 +10,25 @@ In a browser, hover over or focus the three dots beside the title to reveal **�
 - [GGS](docs/examples/GGS.template.json), [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
 - [Verification notes](docs/v2-verification.md) list test coverage and confirmed physical phone walkthroughs.
 
+## Build a standalone HTML app
+
+You can build Game Summary as a single file that opens offline in a desktop browser. Only the person building it needs Node.js and npm.
+
+1. Install [Node.js 24](https://nodejs.org/en/download) with npm.
+2. On GitHub, choose **Code → Download ZIP** and extract the ZIP, or clone this repository.
+3. Open PowerShell or a terminal in the folder containing `package.json`. While online, run these commands.
+
+   ```powershell
+   npm ci
+   npm run build:single
+   ```
+
+4. Open the `dist-single` folder and double-click **Game-Summary.html**. You can copy or share just that file. It runs without a web server.
+
+The HTML file contains the app only. Use **Files → Share template** or **Files → Export session** to move your work separately. Export a backup before moving or replacing the HTML file, since browsers can limit storage for local files.
+
+To get updates, repeat the build with the latest source. GitHub releases link to the [hosted app](https://summary.tuhsrpg.com/).
+
 ## Run locally or build the web app
 
 Use Node.js 24 and npm in this repository.
@@ -35,8 +54,6 @@ npm run deploy
 ```
 
 The predeploy step runs the production build. The `gh-pages` package publishes only `dist/` to the root of the `gh-pages` branch. Keep `public/CNAME` set to `summary.tuhsrpg.com` and HTTPS enforcement enabled in Pages. Check the new site in a fresh browser profile, then reload offline after the service worker activates.
-
-The single-file build is a local compatibility test fixture. V2 distribution uses the hosted PWA. No HTML release attachment is published.
 
 ## Check a change
 
