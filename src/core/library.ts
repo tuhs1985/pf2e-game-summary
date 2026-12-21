@@ -44,6 +44,12 @@ export function saveTemplate(l: Library, t: Template): Library {
     : { ...l, templates: [t, ...l.templates.filter((x) => x.id !== t.id)] };
   return useTemplate(next, t);
 }
+export function deleteTemplate(l: Library, id: string): Library {
+  const templates = l.templates.filter((t) => t.id !== id);
+  if (templates.length === l.templates.length) return l;
+  const next = restoreLibrary({ ...l, templates });
+  return currentDraft(next).template.id === id ? useTemplate(next, simple) : next;
+}
 export function draftName(d: Draft) {
   const title = fieldsOf(d.template).find(
     (f) => f.kind === "text" && (f.title || f.style === "title" || f.carry) && !f.private,

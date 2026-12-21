@@ -429,6 +429,18 @@ footer {
   margin-top: 12px;
   color: var(--muted);
 }
+footer a {
+  display: inline-block;
+  margin-top: 1rem;
+  color: #888;
+  text-decoration: none;
+  transition: color 0.25s;
+}
+footer a:hover,
+footer a:focus-visible {
+  color: #646cff;
+  text-decoration: underline;
+}
 .files {
   padding-bottom: 16px;
 }

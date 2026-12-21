@@ -4,6 +4,8 @@ Open [Game Summary](https://summary.tuhsrpg.com/) in a browser. Use **Session** 
 
 Game Summary runs as a progressive web app. Visit once while online and let the page finish caching. For a shortcut, use your browser’s **Install app** or **Add to Home Screen** option where available. Test an offline reload before heading to a game without internet.
 
+To remove a saved custom template from this device, select it and choose **Designer → Delete template**. Confirm to return to **Simple Recap**. Filled-in sessions remain available in **Drafts**. Simple Recap is built in and cannot be deleted.
+
 ## After a game
 
 1. In **Session**, resume the open draft or choose **Drafts** to reopen another one. **New session** keeps the previous draft and opens a clean form. Reuse campaign information or the roster only when you want to carry it forward.

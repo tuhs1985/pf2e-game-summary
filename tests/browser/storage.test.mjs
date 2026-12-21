@@ -7,6 +7,39 @@ import ggs from "../../docs/examples/GGS.template.json" with { type: "json" };
 import { makeDraft } from "../../src/core/model.ts";
 
 const saved = async (p) => p.getByText("Saved on this device", { exact: true }).waitFor();
+test("deleting a custom template keeps filled-in drafts and protects Simple Recap", async (t) => {
+  const p = await screen(t, 360);
+  const link = p.getByRole("link", { name: "View on GitHub / Report Issues" });
+  assert.equal(await link.getAttribute("href"), "https://github.com/tuhs1985/pf2e-game-summary");
+  assert.equal(await link.getAttribute("target"), "_blank");
+  const del = button(p, "Delete template");
+  await click(p, "Designer");
+  assert.equal(await del.count(), 0);
+  await click(p, "Session");
+  await importGgs(p);
+  await fill(p, "Game name", "Lost city");
+  await fill(p, "Event summary", "We found it.");
+  await click(p, "Designer");
+  await fits(p);
+  p.once("dialog", (d) => d.dismiss());
+  await del.click();
+  assert.equal(await del.count(), 1);
+  p.once("dialog", (d) => d.accept());
+  await del.click();
+  await label(p, "Recap").waitFor();
+  await saved(p);
+  await p.reload();
+  await saved(p);
+  assert.deepEqual(await label(p, "Template").locator("option").allTextContents(), [
+    "Simple Recap",
+    "+ Blank template",
+  ]);
+  await click(p, "Drafts");
+  await click(p, "Resume Lost city");
+  assert.equal(await label(p, "Event summary").inputValue(), "We found it.");
+  await click(p, "Designer");
+  assert.equal(await del.count(), 0);
+});
 test("a retired starter can still be resumed from Drafts without becoming built-in again", async (t) => {
   const p = await screen(t, 390);
   const prior = makeDraft(ggs.template);

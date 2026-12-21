@@ -3,6 +3,7 @@ import { makeTemplate, type Draft, type Template } from "./core/model.ts";
 import {
   allTemplates,
   currentDraft,
+  deleteTemplate,
   emptyLibrary,
   nameUsed,
   saveTemplate,
@@ -114,6 +115,19 @@ function Workspace({ storage }: { storage: Storage | null }) {
     designMode(!use);
     window.scrollTo(0, 0);
   }
+  function removeTemplate() {
+    const warning = dirty ? " Unsaved template edits will be lost." : "";
+    if (
+      !confirm(
+        `Delete “${template.name}” from this device?${warning} Filled-in sessions will remain in Drafts.`,
+      )
+    )
+      return;
+    setLibrary(deleteTemplate(library, template.id));
+    setDirty(false);
+    designMode(false);
+    window.scrollTo(0, 0);
+  }
   function update(d: Draft) {
     setLibrary((l) => updateDraft(l, d));
   }
@@ -172,6 +186,9 @@ function Workspace({ storage }: { storage: Storage | null }) {
           nameUsed={(t) => nameUsed(library, t)}
           onDirty={setDirty}
           save={save}
+          onDelete={
+            library.templates.some((t) => t.id === template.id) ? removeTemplate : undefined
+          }
         />
       ) : (
         <Session
@@ -222,18 +239,30 @@ function Workspace({ storage }: { storage: Storage | null }) {
           resume={resume}
           close={close}
           remove={(id) =>
-            setLibrary({ ...library, drafts: library.drafts.filter((d) => d.id !== id) })
+            setLibrary({
+              ...library,
+              drafts: library.drafts.filter((d) => d.id !== id),
+            })
           }
         />
       )}
       <footer>
-        {dirty
-          ? "Save the template to keep and share your edits."
-          : storage && !saveError
-            ? saved === library
-              ? "Saved on this device"
-              : "Saving…"
-            : "In memory only"}
+        <div>
+          {dirty
+            ? "Save the template to keep and share your edits."
+            : storage && !saveError
+              ? saved === library
+                ? "Saved on this device"
+                : "Saving…"
+              : "In memory only"}
+        </div>
+        <a
+          href="https://github.com/tuhs1985/pf2e-game-summary"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View on GitHub / Report Issues
+        </a>
       </footer>
     </>
   );

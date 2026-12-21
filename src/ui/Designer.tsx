@@ -35,6 +35,7 @@ function copyName(value: string, n = 1) {
 type Props = {
   template: Template;
   isNew: boolean;
+  onDelete?: () => void;
   save: (t: Template, use: boolean) => void;
   nameUsed: (t: Template) => boolean;
   onDirty: (dirty: boolean) => void;
@@ -90,7 +91,7 @@ function SectionEditor({
   );
 }
 
-export function Designer({ template, isNew, save, nameUsed, onDirty }: Props) {
+export function Designer({ template, isNew, save, onDelete, nameUsed, onDirty }: Props) {
   const [t, set] = useState(template);
   const [history, setHistory] = useState<Template[]>([]);
   const [selection, select] = useState<Selection>();
@@ -133,7 +134,12 @@ export function Designer({ template, isNew, save, nameUsed, onDirty }: Props) {
   }
   function freshCopy() {
     const base = t.name.trim() || "Template";
-    const copy = { ...structuredClone(t), id: uid(), name: copyName(base), revision: 1 };
+    const copy = {
+      ...structuredClone(t),
+      id: uid(),
+      name: copyName(base),
+      revision: 1,
+    };
     for (let i = 2; nameUsed(copy); i++) copy.name = copyName(base, i);
     return copy;
   }
@@ -300,7 +306,14 @@ export function Designer({ template, isNew, save, nameUsed, onDirty }: Props) {
                 ? "Unsaved changes"
                 : "Revision " + t.revision}
           </small>
-          <button onClick={() => commit(freshCopy())}>Duplicate template</button>
+          <div className="row">
+            <button onClick={() => commit(freshCopy())}>Duplicate template</button>
+            {onDelete && t.id === template.id && (
+              <button className="bad" onClick={onDelete}>
+                Delete template
+              </button>
+            )}
+          </div>
         </div>
         <nav className="tabs">
           <button aria-pressed={!layoutMode} onClick={() => layout(false)}>
