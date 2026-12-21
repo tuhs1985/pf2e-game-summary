@@ -20,6 +20,20 @@ for (const width of [320, 390, 1120])
   test("both modes, edit dialogs, scroll and zoom at " + width, async (t) => {
     const p = await screen(t, width);
     await importGgs(p);
+    await fill(p, "Event summary", "Opening scene");
+    const guide = p.getByRole("link", { name: "Read the full guide on GitHub" });
+    assert.equal(await button(p, "Show Instructions").getAttribute("aria-expanded"), "false");
+    await click(p, "Show Instructions");
+    assert.equal(await button(p, "Hide Instructions").getAttribute("aria-expanded"), "true");
+    assert.equal(
+      await guide.getAttribute("href"),
+      "https://github.com/tuhs1985/pf2e-game-summary/blob/main/docs/v2-guide.md",
+    );
+    assert.equal(await guide.getAttribute("target"), "_blank");
+    await fits(p);
+    await click(p, "Hide Instructions");
+    assert.equal(await guide.isVisible(), false);
+    assert.equal(await label(p, "Event summary").inputValue(), "Opening scene");
     const activate = async (name) =>
       width < 500 ? button(p, name).tap() : button(p, name).press("Enter");
     await capture(p, "session-" + width);
@@ -104,6 +118,8 @@ test("keyboard moves, duplicates, updates sections and checks deletion before un
   // Some browser settings include links in the Tab order, others skip them.
   if (await focused(p.getByRole("link", { name: "Return to PF2e Suite Portal" })))
     await p.keyboard.press("Tab");
+  assert.ok(await focused(button(p, "Show Instructions")));
+  await p.keyboard.press("Tab");
   assert.ok(await focused(button(p, "Session")));
   await p.keyboard.press("Tab");
   assert.ok(await focused(button(p, "Designer")));
