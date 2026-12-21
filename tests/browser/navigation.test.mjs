@@ -107,6 +107,47 @@ for (const width of [320, 390, 1120])
     await fits(p);
   });
 
+test("instructions, form and preview scroll separately on desktop and together on phones", async (t) => {
+  const p = await screen(t, 1120);
+  await importGgs(p);
+  await fill(p, "Game name", "Ruins");
+  await fill(p, "Event summary", "A long adventure.\n".repeat(40));
+  await click(p, "Generate Summary");
+  await button(p, "Copy summary").waitFor();
+  await button(p, "Show Instructions").press("Enter");
+  for (const width of [1120, 830, 829, 390, 960]) {
+    await p.setViewportSize({ width, height: 520 });
+    const wide = width >= 830;
+    const state = await p.evaluate(() => {
+      const [help, form, output] = document.querySelectorAll(".workspace-header, main > .card");
+      window.scrollTo(0, 0);
+      help.scrollTop = form.scrollTop = output.scrollTop = 0;
+      const positions = () => [help.scrollTop, form.scrollTop, output.scrollTop, window.scrollY];
+      form.scrollTop = 40;
+      const afterForm = positions();
+      output.scrollTop = 60;
+      const afterOutput = positions();
+      help.scrollTop = 30;
+      return {
+        afterForm, afterOutput, afterHelp: positions(),
+        pageScroll: document.documentElement.scrollHeight > innerHeight,
+        capped: help.clientHeight <= innerHeight * 0.45 + 1,
+        clipped: [help, form, output].some((el) => el.scrollWidth > el.clientWidth),
+      };
+    });
+    assert.deepEqual(state, {
+      afterForm: wide ? [0, 40, 0, 0] : [0, 0, 0, 0],
+      afterOutput: wide ? [0, 40, 60, 0] : [0, 0, 0, 0],
+      afterHelp: wide ? [30, 40, 60, 0] : [0, 0, 0, 0],
+      pageScroll: !wide,
+      capped: wide,
+      clipped: false,
+    }, String(width));
+  }
+  await click(p, "Hide Instructions");
+  assert.equal(await label(p, "Game name").inputValue(), "Ruins");
+});
+
 test("keyboard moves, duplicates, updates sections and checks deletion before undoing", async (t) => {
   const p = await screen(t, 1120);
   await importGgs(p);

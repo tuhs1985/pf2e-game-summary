@@ -131,12 +131,6 @@ main {
   background: var(--card);
   box-shadow: 0 1px 8px #0003;
 }
-.side {
-  position: sticky;
-  top: 8px;
-  max-height: calc(100dvh - 16px);
-  overflow: auto;
-}
 .side.empty p,
 .help {
   color: var(--muted);
@@ -298,11 +292,6 @@ dialog :is(input, textarea, select) {
   }
   .card {
     padding: 14px;
-  }
-  .side {
-    position: static;
-    max-height: none;
-    overflow: visible;
   }
   .side.empty {
     display: none;
@@ -468,6 +457,44 @@ footer a:hover,
 footer a:focus-visible {
   color: #646cff;
   text-decoration: underline;
+}
+@media (min-width: 830px) {
+  body {
+    padding-bottom: 0;
+  }
+  #root {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .workspace-header {
+    max-height: 45dvh;
+    overflow: auto;
+  }
+  main {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  main > .card {
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+  main > .card > * {
+    flex-shrink: 0;
+  }
+  footer {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 8px 0;
+  }
+  footer a {
+    margin-top: 0;
+  }
 }
 .files {
   padding-bottom: 16px;

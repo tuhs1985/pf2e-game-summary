@@ -142,11 +142,13 @@ function Workspace({ storage }: { storage: Storage | null }) {
   }
   return (
     <>
-      <div className="app-title">
-        <PortalLink />
-        <h1>Game Summary</h1>
+      <div className="workspace-header">
+        <div className="app-title">
+          <PortalLink />
+          <h1>Game Summary</h1>
+        </div>
+        <Instructions />
       </div>
-      <Instructions />
       <header>
         <nav>
           <button aria-pressed={!design} onClick={() => mode(false)}>
