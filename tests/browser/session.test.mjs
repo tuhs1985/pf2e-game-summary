@@ -3,6 +3,29 @@ import assert from "node:assert/strict";
 import { button, click, screen, label, fill, copies, fits } from "./helpers.mjs";
 import { importGgs, verifyGlobetrotters } from "./globetrotters.mjs";
 
+test("Discord counts the exact formatted post and warns only over 2,000 without truncation", async (t) => {
+  const p = await screen(t, 320);
+  const count = label(p, "Discord character count");
+  const recap = "a".repeat(1998) + "*";
+  await fill(p, "Recap", recap);
+  assert.match(await count.textContent(), /2,000 \/ 2,000/);
+  assert.equal(await p.getByRole("alert").count(), 0);
+  await fill(p, "Recap", recap + "x");
+  assert.match(await count.textContent(), /2,001 \/ 2,000 characters · 1 over/);
+  assert.equal(await p.locator("pre").count(), 0);
+  assert.deepEqual(await copies(p), []);
+  await click(p, "Generate Summary");
+  const post = (await copies(p))[0];
+  assert.equal(post.length, 2001);
+  assert.equal(await p.locator("pre").textContent(), post);
+  assert.match(await count.textContent(), /1 over/);
+  await fits(p);
+  await fill(p, "Recap", "Short");
+  assert.equal(await p.getByRole("alert").count(), 0);
+  await label(p, "Output").selectOption("plain");
+  assert.equal(await count.count(), 0);
+});
+
 test("first launch offers Simple Recap and blank only, then remembers an explicit import", async (t) => {
   const p = await screen(t, 390);
   const select = label(p, "Template");

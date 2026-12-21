@@ -19,27 +19,26 @@ test("rebuild Globetrotters from a blank template using only author controls and
     await select("Field type", kind);
     await input("Field label", name);
   }
-  const format = async (style, emoji, tight = false) => {
+  const format = async (style, emoji) => {
     await settings("Message formatting");
     if (style) await select("Display as", style);
     if (emoji) await input("Heading emoji", emoji);
-    if (tight) await check("No blank line before this field");
   };
   await label(p, "Template").selectOption({ label: "+ Blank template" });
   await fill(p, "Template name", "Expedition log");
   await add("Text", "Game name");
   await check("Offer to reuse for a new session");
   await input("Placeholder", "Game Summary");
-  await format("Title");
+  await format("Bold");
+  await check("Title");
   await input("Fallback text", "Game Summary");
   await save();
   await add("Players", "Players");
-  await format(null, null, true);
   await save();
   await add("Checkbox", "Queue reminder");
   await check("Start collapsed");
   await input("Reminder text", "Reset your queue position if you haven't yet!");
-  await format("Bold", null, true);
+  await format("Bold");
   await save();
   await add("Paragraph", "Event summary");
   await check("Required");
@@ -103,6 +102,9 @@ test("rebuild Globetrotters from a blank template using only author controls and
   await input("Statement placeholder", "One selection and 10 GP each");
   await format(null, "💰");
   await save();
+  await click(p, "Message layout");
+  await label(p, "No blank line before Players").check();
+  await label(p, "No blank line before Queue reminder").check();
   await fits(p);
   await click(p, "Use template");
   await verifyGlobetrotters(p);

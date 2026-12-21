@@ -454,6 +454,12 @@ footer {
 .post h3 {
   font-size: 1.3rem;
 }
+.post blockquote {
+  margin: 0;
+  padding-left: 0.75em;
+  border-left: 4px solid #777;
+  white-space: pre-wrap;
+}
 .post code {
   display: block;
   padding: 8px 10px;

@@ -46,7 +46,7 @@ export function saveTemplate(l: Library, t: Template): Library {
 }
 export function draftName(d: Draft) {
   const title = fieldsOf(d.template).find(
-    (f) => f.kind === "text" && (f.style === "title" || f.carry) && !f.private,
+    (f) => f.kind === "text" && (f.title || f.style === "title" || f.carry) && !f.private,
   );
   return (title && d.answers[title.id]?.text.trim()) || d.template.name;
 }

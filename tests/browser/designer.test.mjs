@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { button, click, screen, label, fill, copies, fits } from "./helpers.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { openFile } from "../../src/core/files.ts";
+import { importGgs } from "./globetrotters.mjs";
 
 async function exportExample(p, slug) {
   await click(p, "Files");
@@ -37,6 +38,35 @@ async function blank(p, title) {
   await choose(p, "Template", "+ Blank template");
   await fill(p, "Template name", title);
 }
+
+for (const ggs of [false, true])
+  test("inline players survive reload in " + (ggs ? "GGS" : "Simple Recap"), async (t) => {
+    const p = await screen(t, 320);
+    if (ggs) await importGgs(p);
+    await click(p, "Designer");
+    await click(p, "Duplicate template");
+    await fill(p, "Template name", "Inline roster");
+    await click(p, "Edit Players");
+    const d = dialog(p);
+    await d.getByText("Message formatting", { exact: true }).click();
+    await choose(d, "List format", "Inline (comma-separated)");
+    await save(p);
+    await click(p, "Use template");
+    await p.getByText("Saved on this device", { exact: true }).waitFor();
+    await p.reload();
+    await fill(p, ggs ? "Event summary" : "Recap", "A quiet evening.");
+    for (const [index, name] of ["Ellis", "Morgan"].entries()) {
+      await click(p, "+ Add player");
+      await fill(p, "Name " + (index + 1), name);
+      if (ggs) await fill(p, "Discord user ID " + (index + 1), "123456789012345678" + index);
+    }
+    await click(p, "Generate Summary");
+    const expected = ggs
+      ? "<@1234567890123456780> as *Ellis*, <@1234567890123456781> as *Morgan*"
+      : "Ellis, Morgan";
+    assert.ok((await copies(p)).at(-1).includes(expected));
+    await fits(p);
+  });
 
 test("duplicate Simple Recap into Friday Mystery, reorder, undo, enter custom rows and keep GM notes private", async (t) => {
   const p = await screen(t, 320);
@@ -170,10 +200,17 @@ test("shared choices, conditional visibility, deletion protection and cycle dete
   await d.getByText(/used by Sponsor/).waitFor();
   await click(d, "Cancel");
   await click(p, "Use template");
+  assert.equal(await label(p, "Honor").locator("option:checked").innerText(), "Guild");
+  await label(p, "Sponsor").waitFor();
+  await label(p, "Honor").selectOption("");
   assert.equal(await label(p, "Sponsor").count(), 0);
   await choose(p, "Honor", "Guild");
   await fill(p, "Sponsor", "TBD");
   await choose(p, "Honor", "Merit");
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await label(p, "Honor").waitFor();
+  assert.equal(await label(p, "Honor").locator("option:checked").innerText(), "Merit");
   await click(p, "+ Add entry");
   await choose(p, "Medals 1", "Guild");
   await fill(p, "Guild name 1", "Artisan");
@@ -181,6 +218,114 @@ test("shared choices, conditional visibility, deletion protection and cycle dete
   const post = (await copies(p))[0];
   assert.doesNotMatch(post, /TBD/);
   assert.match(post, /:guild: Artisan/);
+});
+
+test("date fields start on the local day and keep changed and cleared dates after reload", async (t) => {
+  const p = await screen(t, 390);
+  await p.clock.setFixedTime(await p.evaluate(() => new Date(2028, 1, 29, 23, 58).getTime()));
+  await blank(p, "Calendar");
+  await add(p, "Game day", "Date");
+  await save(p);
+  await click(p, "Use template");
+  const day = label(p, "Game day");
+  assert.equal(await day.inputValue(), "2028-02-29");
+  await click(p, "Generate Summary");
+  assert.match((await copies(p)).at(-1), /2028-02-29/);
+  for (const date of ["2027-07-15", ""]) {
+    await day.fill(date);
+    await p.getByText("Saved on this device", { exact: true }).waitFor();
+    await p.reload();
+    assert.equal(await day.inputValue(), date);
+  }
+  await click(p, "New session");
+  await click(dialog(p), "Start session");
+  assert.equal(await day.inputValue(), "2028-02-29");
+});
+
+test("empty paragraph text survives reload and gives way to the session answer", async (t) => {
+  const p = await screen(t, 320);
+  await blank(p, "Empty fields");
+  const d = await add(p, "Treasure", "Paragraph");
+  await d.getByText("Message formatting", { exact: true }).click();
+  await label(d, "Always show when empty").check();
+  await fill(d, "Text when empty", "None");
+  await save(p);
+  await click(p, "Use template");
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  assert.equal(await label(p, "Treasure").inputValue(), "");
+  await click(p, "Generate Summary");
+  assert.equal((await copies(p)).at(-1), "**Treasure** — None");
+  await fill(p, "Treasure", "Two coins");
+  await click(p, "Generate Summary");
+  assert.equal((await copies(p)).at(-1), "**Treasure** — Two coins");
+});
+
+test("spacing belongs to Message layout and respects custom order, undo and reset", async (t) => {
+  const p = await screen(t, 320);
+  await click(p, "Designer");
+  await click(p, "Edit Recap");
+  const d = dialog(p);
+  await d.getByText("Message formatting", { exact: true }).click();
+  assert.equal(await d.getByText(/No blank line/).count(), 0);
+  await click(d, "Cancel");
+  await click(p, "Message layout");
+  await click(p, "Markdown");
+  const preview = () => p.locator("pre").innerText();
+  assert.equal(await label(p, "No blank line before Session title").count(), 0);
+  const spacing = label(p, "No blank line before Recap");
+  const spaced = await preview();
+  await spacing.check();
+  const compact = await preview();
+  assert.equal(compact, spaced.replace("Ellis\n\n", "Ellis\n"));
+  assert.notEqual(compact, spaced);
+  await fits(p);
+  await click(p, "Undo");
+  assert.equal(await preview(), spaced);
+  await spacing.check();
+  await click(p, "Customize order");
+  assert.equal(await spacing.count(), 0);
+  await click(p, "Session title");
+  assert.equal(await d.getByText(/No blank line|Same line/).count(), 0);
+  await click(d, "Cancel");
+  await click(p, "Players");
+  assert.equal(await label(d, "Same line as previous block").count(), 0);
+  await click(d, "Cancel");
+  await click(p, "Recap");
+  await label(d, "No blank line before this block").uncheck();
+  await save(p);
+  assert.equal(await preview(), spaced);
+  await click(p, "Reset to form order");
+  assert.equal(await preview(), compact);
+  assert.ok(await spacing.isChecked());
+});
+
+test("phone message layout saves preset and custom separators", async (t) => {
+  const p = await screen(t, 320);
+  await click(p, "Designer");
+  await click(p, "Duplicate template");
+  await fill(p, "Template name", "Joined");
+  await click(p, "Message layout");
+  await click(p, "Customize order");
+  const d = dialog(p);
+  for (const [value, separator] of [
+    ["Forest", "Pipe (|)"],
+    ["Camp", "Custom"],
+  ]) {
+    await click(p, "+ Add block");
+    await fill(d, "Text", value);
+    await label(d, "Same line as previous block").check();
+    await choose(d, "Separator", separator);
+    if (separator === "Custom") await fill(d, "Custom separator", " :: ");
+    await save(p);
+  }
+  await click(p, "Use template");
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await fill(p, "Recap", "Exploration");
+  await click(p, "Generate Summary");
+  assert.equal((await copies(p)).at(-1), "Exploration | Forest :: Camp");
+  await fits(p);
 });
 
 test("custom message order and sample edits stay separate from session answers", async (t) => {

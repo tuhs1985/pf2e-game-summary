@@ -117,16 +117,23 @@ export const fieldSchema = z.strictObject({
   rule: ruleSchema.optional(),
   setId: str,
   // Message formatting common to every template.
-  style: z.enum(["label", "body", "title", "bold", "italic", "code", "hidden"]).default("label"),
+  title: z.boolean().optional(),
+  beforeText: z.string().max(180).optional(),
+  afterText: z.string().max(180).optional(),
+  style: z
+    .enum(["label", "body", "title", "bold", "italic", "quote", "code", "hidden"])
+    .default("label"),
   emoji: str,
   printLabel: str,
   tight: flag,
   fallback: str,
+  showEmpty: z.boolean().optional(),
+  emptyText: str.optional(),
   addLabel: text.default("Add entry"),
   intro: flag,
   introLabel: text.default("Statement"),
   introHint: str,
-  listFormat: z.enum(["plain", "bullets", "numbered"]).default("plain"),
+  listFormat: z.enum(["plain", "bullets", "numbered", "inline"]).default("plain"),
   // A group can also describe a single record, e.g. an award and its issuer.
   columns: z.array(columnSchema).max(20).default([]),
   single: flag,
@@ -164,6 +171,11 @@ export const sectionSchema = z.strictObject({
 export type Section = z.infer<typeof sectionSchema>;
 export const blockSchema = z.strictObject({
   id: freshId,
+  joinBefore: z
+    .string()
+    .max(40)
+    .regex(/^[^\r\n]*$/)
+    .optional(),
   kind: z.enum(["field", "heading", "text", "divider", "break", "total", "code"]),
   source: str,
   text: str,
@@ -250,14 +262,25 @@ export const answer = (text = "", rows: Row[] = [], selected: string[] = []): An
 });
 export const makeExtra = (props: Partial<Adjustment> = {}) => adjustmentSchema.parse(props);
 
-export function newRow(f: Field) {
-  return makeRow({ cells: Object.fromEntries(f.columns.map((c) => [c.id, c.initial])) });
+function initialValue(f: Field | Column, t: Template) {
+  if (f.initial) return f.initial;
+  if (f.kind === "date") {
+    // Resolve today on the device when the session or row starts, never in the template.
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+  if (f.kind !== "choice") return "";
+  return t.choices.find((set) => set.id === f.setId)?.options[0]?.id ?? "";
 }
-export function initialAnswer(f: Field): Answer {
+export function newRow(f: Field, t: Template) {
+  return makeRow({ cells: Object.fromEntries(f.columns.map((c) => [c.id, initialValue(c, t)])) });
+}
+export function initialAnswer(f: Field, t: Template): Answer {
   if (f.kind === "multi") return answer("", [], f.initial ? f.initial.split(",") : []);
-  if (f.kind === "group" && f.single && f.columns.some((c) => c.initial))
-    return answer("", [newRow(f)]);
-  return answer(f.initial);
+  if (f.kind === "group" && f.single && f.columns.some((c) => initialValue(c, t)))
+    return answer("", [newRow(f, t)]);
+  return answer(initialValue(f, t));
 }
 export function makeDraft(
   t: Template,
@@ -276,7 +299,7 @@ export function makeDraft(
       (!prior.private || f.private)
         ? previous.answers[f.id]
         : undefined;
-    answers[f.id] = old ? structuredClone(old) : initialAnswer(f);
+    answers[f.id] = old ? structuredClone(old) : initialAnswer(f, t);
   }
   return {
     id: uid(),
@@ -329,10 +352,10 @@ export function moveField(t: Template, id: string, sectionId: string, index: num
 export function sampleAnswers(t: Template): Answers {
   const values: Answers = {};
   for (const f of fieldsOf(t)) {
-    const a = initialAnswer(f);
+    const a = initialAnswer(f, t);
     if (f.kind === "group") {
-      const row = newRow(f);
-      for (const c of f.columns) row.cells[c.id] = c.example || c.initial;
+      const row = newRow(f, t);
+      for (const c of f.columns) if (c.example) row.cells[c.id] = c.example;
       if (Object.values(row.cells).some(Boolean)) a.rows = [row];
     } else if (f.kind === "multi" && f.example) a.selected = f.example.split(",");
     else if (f.example && !isList(f.kind)) a.text = f.example;

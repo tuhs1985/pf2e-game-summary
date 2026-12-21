@@ -33,6 +33,56 @@ test("Globetrotters produces both captured V1 posts including all whitespace", (
     Object.values(fresh.answers).every((a) => !a.text && !a.rows.length && !a.selected.length),
   );
 });
+test("inline players preserve exact mentions, skip empty rows and keep names paired", () => {
+  const t = structuredClone(globetrotters);
+  const players = fieldsOf(t).find((f) => f.kind === "players");
+  const data = samples();
+  data.players.rows.push(makeRow(), makeRow({ name: "Kai", value: "9876543210987654321" }));
+  const pair = "<@1234567890123456789> as *Liora*, <@9876543210987654321> as *Kai*";
+  assert.ok(output.message(t, data).includes(pair.replace(", ", "\n")));
+  players.listFormat = "inline";
+  assert.ok(output.message(t, data).includes(pair));
+  assert.ok(
+    output
+      .message(t, data, "plain")
+      .includes("@1234567890123456789 as Liora, @9876543210987654321 as Kai"),
+  );
+  assert.equal(output.message(t, samples()), v1.full);
+});
+test("paragraph quotes preserve blank lines and end before the next field", () => {
+  const t = makeTemplate("Quotes", [
+    makeSection("Session", [
+      makeField("paragraph", "Recap", { id: "recap", style: "quote" }),
+      makeField("text", "Next", { id: "next", style: "body" }),
+    ]),
+  ]);
+  const data = { recap: answer("First\n\nSecond *line*"), next: answer("Next") };
+  assert.equal(output.message(t, data), "> First\n> \n> Second \\*line\\*\n\nNext");
+  assert.equal(output.message(t, data, "plain"), "First\n\nSecond *line*\n\nNext");
+  assert.equal(output.message(t, { next: data.next }), "Next");
+});
+test("titles and surrounding text compose with emphasis and leave empty fields out", () => {
+  const t = makeTemplate("XP");
+  const f = makeField("number", "XP", {
+    id: "xp",
+    title: true,
+    style: "italic",
+    beforeText: "The party earned ",
+    afterText: " XP each.",
+  });
+  t.sections[0].fields.push(f);
+  const data = { xp: answer("250") };
+  assert.equal(output.message(t, {}), "");
+  assert.equal(output.message(t, data), "# *The party earned 250 XP each.*");
+  assert.equal(output.message(t, data, "plain"), "The party earned 250 XP each.");
+  f.title = false;
+  assert.equal(output.message(t, data), "*The party earned 250 XP each.*");
+  f.style = "body";
+  f.title = true;
+  assert.equal(output.message(t, data), "# The party earned 250 XP each.");
+  f.beforeText = "@everyone ";
+  assert.doesNotMatch(output.message(t, data), /@everyone/);
+});
 test("a standalone loot statement remains when items are removed, and an empty section disappears", () => {
   const t = globetrotters;
   const data = { event: answer("Recap"), loot: answer("Everyone receives 50 GP") };
@@ -69,6 +119,24 @@ test("mystery clues omit empty separators, preserve child details, and exclude p
   t.layout = [blockSchema.parse({ kind: "field", source: "secret" })];
   assert.throws(() => output.message(t, data), /private/i);
 });
+test("empty fields show a heading or replacement without changing values or visibility", () => {
+  const t = makeTemplate("Empty", [
+    makeSection("Info", [
+      makeField("text", "Town", { id: "town", showEmpty: true, printLabel: "Location" }),
+      makeField("links", "Loot", { id: "loot", showEmpty: true, emptyText: "None" }),
+      makeField("number", "XP", { id: "xp", showEmpty: true, emptyText: "Pending" }),
+      makeField("text", "Secret", { private: true, showEmpty: true }),
+      makeField("text", "Skipped", { style: "hidden", showEmpty: true }),
+      makeField("text", "Nearby", { showEmpty: true, rule: { source: "town", op: "filled" } }),
+    ]),
+  ]);
+  assert.equal(output.message(t, {}), "**Location**\n\n**Loot**\nNone\n\n**XP** — Pending");
+  assert.equal(output.message(t, {}, "plain"), "Location\n\nLoot\nNone\n\nXP — Pending");
+  assert.match(output.message(t, { xp: answer("0") }), /XP\*\* — 0$/);
+  const xp = fieldsOf(t).find((f) => f.id === "xp");
+  xp.showEmpty = false;
+  assert.doesNotMatch(output.message(t, {}), /Pending|XP/);
+});
 test("message order, emphasis, dividers and breaks follow layout while empty blocks disappear", () => {
   const t = makeTemplate("Custom", [
     makeSection("Section", [
@@ -88,6 +156,48 @@ test("message order, emphasis, dividers and breaks follow layout while empty blo
     "# **Report**\n\n---\n\n*Where*\n**Town** — Otari",
   );
   assert.equal(output.message(t, {}), "");
+});
+test("date and dropdowns share a line without dangling separators or joining earlier rows", () => {
+  const set = makeSet("Options", [
+    makeChoice("Exploration", { id: "explore" }),
+    makeChoice("Forest", { id: "forest" }),
+  ]);
+  const t = makeTemplate("Day", [
+    makeSection("Info", [
+      makeField("date", "Date", { id: "date", style: "body" }),
+      makeField("choice", "Activity", { id: "activity", setId: set.id, style: "body" }),
+      makeField("choice", "Location", {
+        id: "place",
+        setId: set.id,
+        style: "body",
+        initial: "forest",
+      }),
+    ]),
+  ]);
+  t.choices.push(set);
+  t.layout = [
+    { kind: "text", text: "Session" },
+    { kind: "field", source: "date" },
+    { kind: "field", source: "activity", joinBefore: " | " },
+    { kind: "field", source: "place", joinBefore: " / " },
+  ].map((b) => blockSchema.parse(b));
+  const date = answer("2026-12-20"),
+    activity = answer("explore"),
+    place = answer("forest");
+  for (const format of ["discord", "plain"]) {
+    const render = (answers) => output.message(t, answers, format);
+    assert.equal(render({ date, activity, place }), "Session\n\n2026-12-20 | Exploration / Forest");
+    assert.equal(render({ date, activity: answer(), place }), "Session\n\n2026-12-20 / Forest");
+    assert.equal(render({ date: answer(), activity, place }), "Session\n\nExploration / Forest");
+    assert.equal(render({ date }), "Session\n\n2026-12-20 | Exploration / Forest");
+    assert.equal(render({ date: answer(), activity: answer(), place: answer() }), "");
+    const draft = makeDraft(t);
+    assert.equal(
+      render(draft.answers),
+      "Session\n\n" + draft.answers.date.text + " | Exploration / Forest",
+    );
+  }
+  assert.throws(() => blockSchema.parse({ kind: "field", joinBefore: "\n" }));
 });
 test("choices can display and print different labels with no mention from ordinary text", () => {
   const choices = makeSet("Medals", [

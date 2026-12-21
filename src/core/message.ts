@@ -16,8 +16,13 @@ const fence = "```";
 export function withUnit(f: Field, n: string) {
   return [n, f.unit.trim()].filter(Boolean).join(" ");
 }
-export function message(t: Template, values: Answers, format: Draft["format"] = "discord") {
-  const { active, problems } = evaluate(t, values);
+export function message(
+  t: Template,
+  values: Answers,
+  format: Draft["format"] = "discord",
+  evaluation = evaluate(t, values),
+) {
+  const { active, problems } = evaluation;
   if (problems.length) throw Error(problems[0]);
   const discord = format === "discord";
   const escape = (s: string) =>
@@ -105,9 +110,15 @@ export function message(t: Template, values: Answers, format: Draft["format"] = 
     const label = literal(f.printLabel || f.label);
     let value = "";
     if (isList(f.kind)) {
-      if (!a.rows.length && !a.text.trim()) return "";
       const total = withUnit(f, sumRows(a.rows).toFixed());
-      if (onlyTotal) return a.rows.length ? label + " — " + literal(total) : "";
+      if (onlyTotal) {
+        const amount = a.rows.length
+          ? literal(total)
+          : f.showEmpty
+            ? literal(f.emptyText ?? "")
+            : "";
+        return amount ? label + " — " + amount : f.showEmpty ? label : "";
+      }
       const lines = a.rows
         .map((r) => item(f, r))
         .filter(Boolean)
@@ -118,7 +129,12 @@ export function message(t: Template, values: Answers, format: Draft["format"] = 
         );
       if (f.kind === "calculated" && f.total && lines.length)
         lines.push("(total " + (f.diff ? clean(total) : literal(total)) + ")");
-      let body = lines.join(f.kind === "calculated" ? "\n\n" : "\n");
+      // Keep child entries attached to their parent when a custom row spans lines.
+      const inline =
+        f.listFormat === "inline" &&
+        (f.kind === "players" || f.kind === "group") &&
+        lines.every((line) => !line.includes("\n"));
+      let body = lines.join(inline ? ", " : f.kind === "calculated" ? "\n\n" : "\n");
       if (f.diff && body) body = code(body, "diff");
       value = [literal(a.text), body].filter(Boolean).join("\n");
     } else if (f.kind === "toggle") value = a.text ? label : "";
@@ -129,12 +145,32 @@ export function message(t: Template, values: Answers, format: Draft["format"] = 
         .join(", ");
     else if (f.kind === "instruction") value = escape(f.help || f.label);
     else if (f.kind === "formula") value = a.text ? literal(withUnit(f, a.text)) : "";
-    else value = scalar(f.kind, a.text || f.fallback, f.setId, f.suppress);
+    else
+      value = scalar(
+        f.kind,
+        a.text || (f.showEmpty === false ? "" : f.fallback),
+        f.setId,
+        f.suppress,
+      );
+    // Show empty fields only in the post. Never turn placeholder text into a
+    // session answer, a mention, a link, or a value used by rules and totals.
+    if (!value && f.showEmpty) {
+      value = literal(f.kind === "text" ? f.fallback : (f.emptyText ?? ""));
+      if (!value) return tagged(f, label);
+    }
     if (!value) return "";
+    const before = escape(f.beforeText ?? "");
+    const after = escape(f.afterText ?? "");
+    // Keep code fences on separate lines in calculated lists.
+    value =
+      discord && f.diff && isList(f.kind)
+        ? [before, value, after].filter(Boolean).join("\n")
+        : before + value + after;
     switch (f.style) {
       case "title":
-        return title(value);
+        return bold(value);
       case "body":
+      case "quote":
         return value;
       case "bold":
         return bold(value);
@@ -157,7 +193,11 @@ export function message(t: Template, values: Answers, format: Draft["format"] = 
     result += s;
     pendingBreak = false;
   }
+  let canJoin = false;
   for (const b of effectiveLayout(t)) {
+    // An empty first field still starts a new row. Empty middle fields are skipped.
+    const joinable = b.kind === "field" || b.kind === "total" || b.kind === "text";
+    if (!joinable || b.joinBefore === undefined) canJoin = false;
     if (b.kind === "break") {
       pendingBreak = true;
       continue;
@@ -183,11 +223,31 @@ export function message(t: Template, values: Answers, format: Draft["format"] = 
         : escape(b.text.trim());
     if (!value) continue;
     hasValues ||= fieldBlock;
-    if (b.emphasis === "bold") value = bold(value);
-    if (b.emphasis === "italic") value = italic(value);
+    const emphasize =
+      b.emphasis === "bold" ? bold : b.emphasis === "italic" ? italic : (s: string) => s;
+    if (discord && fieldBlock && f?.kind === "paragraph" && f.style === "quote") {
+      // Prefix each line separately so later fields stay outside the quote.
+      value = value
+        .split(/\r\n?|\n/)
+        .map((line) => "> " + emphasize(line))
+        .join("\n");
+    } else value = emphasize(value);
+    const isTitle =
+      b.kind === "field" &&
+      f &&
+      (f.style === "title" || (f.title && f.style !== "quote" && f.style !== "code"));
+    if (discord && isTitle) value = "# " + value;
     for (const prefix of pending) append(prefix, false);
     pending = [];
-    append(value, b.tight);
+    const singleLine =
+      joinable &&
+      !isTitle &&
+      !/[\r\n]/.test(value) &&
+      !(fieldBlock && f && ["quote", "code"].includes(f.style));
+    if (singleLine && canJoin && b.joinBefore !== undefined) {
+      result += neutral(b.joinBefore) + value;
+    } else append(value, b.tight);
+    canJoin = singleLine;
   }
   return referencesFields && !hasValues ? "" : result;
 }

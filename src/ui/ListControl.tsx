@@ -34,10 +34,10 @@ export function ListControl({ f, a, t, onChange }: Props) {
       focusAfterInsert.current = "";
     }
   });
-  const rows = single && !a.rows.length ? [{ ...newRow(f), id: "record" }] : a.rows;
+  const rows = single && !a.rows.length ? [{ ...newRow(f, t), id: "record" }] : a.rows;
   const setRows = (items: Row[]) => onChange({ ...a, rows: items });
   const addRow = () => {
-    const r = newRow(f);
+    const r = newRow(f, t);
     focusAfterInsert.current = controlId(
       f.id,
       r.id,

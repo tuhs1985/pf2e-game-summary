@@ -20,6 +20,7 @@ import {
   useValidation,
 } from "./Controls.tsx";
 import { ListControl } from "./ListControl.tsx";
+import { DiscordCount } from "./DiscordCount.tsx";
 
 function Input({
   t,
@@ -150,7 +151,7 @@ export function SessionFields({
           <>
             {section.help && <small>{section.help}</small>}
             {fields.map((f) => {
-              const a = values[f.id] || initialAnswer(f);
+              const a = values[f.id] || initialAnswer(f, t);
               const current = active[f.id];
               const count =
                 current.rows.length || current.selected.length || Number(filled(f, current));
@@ -250,6 +251,10 @@ export function Session({
   const pane = useRef<HTMLElement>(null);
   const t = draft.template;
   const evaluation = evaluate(t, draft.answers);
+  const discordText =
+    draft.format === "discord" && !evaluation.problems.length
+      ? message(t, draft.answers, "discord", evaluation)
+      : undefined;
   function edit(next: Partial<Draft>) {
     token.current++;
     if (output) setStale(true);
@@ -274,7 +279,7 @@ export function Session({
       return;
     }
     if (evaluation.problems.length) return;
-    const text = message(t, draft.answers, draft.format);
+    const text = discordText ?? message(t, draft.answers, draft.format, evaluation);
     setStale(false);
     setOutput(text);
     if (text) void copy(text);
@@ -313,6 +318,7 @@ export function Session({
             <option value="plain">Plain text</option>
           </select>
         </label>
+        {discordText !== undefined && !output && <DiscordCount text={discordText} />}
         <button type="submit" className="primary">
           Generate Summary
         </button>
@@ -329,6 +335,7 @@ export function Session({
             </button>
           )}
         </div>
+        {output && draft.format === "discord" && <DiscordCount text={output} />}
         {notice && <p role="status">{notice}</p>}
         {output ? (
           <pre aria-label="Generated summary" tabIndex={0}>

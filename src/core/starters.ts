@@ -4,7 +4,8 @@ export const simple = makeTemplate("Simple Recap", [
   makeSection("Session", [
     makeField("text", "Session title", {
       id: "title",
-      style: "title",
+      style: "bold",
+      title: true,
       example: "The Empty Ferry",
       carry: true,
     }),

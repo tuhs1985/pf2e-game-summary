@@ -24,6 +24,7 @@ import { Check, Footer, Order, TextBox, reordered } from "./EditorControls.tsx";
 import { kindLabels, limits, templateSchema } from "../core/model.ts";
 import { Layout } from "./Layout.tsx";
 import { Preview } from "./Preview.tsx";
+import { DiscordCount } from "./DiscordCount.tsx";
 
 type Selection =
   { kind: "section"; section?: Section } | { kind: "field"; section: Section; field?: Field };
@@ -353,6 +354,7 @@ export function Designer({ template, isNew, save, nameUsed, onDirty }: Props) {
                 Plain text
               </button>
             </nav>
+            {format !== "plain" && <DiscordCount text={sample} />}
             {!sample ? (
               <p>Choose Try form to enter sample values.</p>
             ) : format === "preview" ? (

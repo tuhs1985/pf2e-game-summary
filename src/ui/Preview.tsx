@@ -57,6 +57,19 @@ export function Preview({ content }: { content: string }) {
         );
       }
       parts.push(<code key={key}>{code}</code>);
+    } else if (line.startsWith("> ")) {
+      const start = i;
+      while (lines[i + 1]?.startsWith("> ")) i++;
+      parts.push(
+        <blockquote key={start}>
+          {lines.slice(start, i + 1).map((row, index) => (
+            <Fragment key={index}>
+              {index > 0 && "\n"}
+              {inline(row.slice(2))}
+            </Fragment>
+          ))}
+        </blockquote>,
+      );
     } else if (line.startsWith("# ")) parts.push(<h3 key={i}>{inline(line.slice(2))}</h3>);
     else if (line === "---") parts.push(<hr key={i} />);
     else if (line === "") parts.push(<div className="space" key={i} />);

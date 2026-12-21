@@ -13,6 +13,45 @@ const kinds = {
   total: "List total",
   code: "Code block",
 };
+const separators = new Map([
+  [" ", "Space"],
+  [", ", "Comma (,)"],
+  [" | ", "Pipe (|)"],
+  [" / ", "Slash (/)"],
+  [" — ", "Dash (—)"],
+]);
+
+function Separator({ value, change }: { value: string; change: (s: string) => void }) {
+  const [custom, setCustom] = useState(!separators.has(value));
+  return (
+    <>
+      <Select
+        label="Separator"
+        value={custom ? "" : value}
+        onChange={(s) => {
+          setCustom(!s);
+          change(s);
+        }}
+      >
+        {[...separators].map(([s, label]) => (
+          <option key={s} value={s}>
+            {label}
+          </option>
+        ))}
+        <option value="">Custom</option>
+      </Select>
+      {custom && (
+        <TextBox
+          label="Custom separator"
+          hint="Include any spaces"
+          value={value}
+          limit={40}
+          onChange={change}
+        />
+      )}
+    </>
+  );
+}
 type Props = { t: Template; commit: (next: Template) => void };
 export function Layout({ t, commit }: Props) {
   const blocks = effectiveLayout(t);
@@ -22,6 +61,29 @@ export function Layout({ t, commit }: Props) {
   function save(layout: Block[] | null) {
     commit({ ...t, layout });
   }
+  function setFormSpacing(id: string, tight: boolean) {
+    const next = structuredClone(t);
+    const field = fieldsOf(next).find((f) => f.id === id);
+    if (field) {
+      field.tight = tight;
+      commit(next);
+    }
+  }
+  function inlineable(b: Block) {
+    if (b.kind === "text") return !/[\r\n]/.test(b.text.trim());
+    if (b.kind === "total") return true;
+    const f = fields.find((field) => field.id === b.source);
+    return b.kind === "field" && f && !f.title && !["title", "quote", "code"].includes(f.style);
+  }
+  function previous(b: Block) {
+    const index = blocks.findIndex((block) => block.id === b.id);
+    return blocks[(index < 0 ? blocks.length : index) - 1];
+  }
+  function canJoin(b: Block) {
+    const prior = previous(b);
+    return prior && inlineable(prior) && inlineable(b);
+  }
+  const prior = selected && previous(selected);
   function title(b: Block) {
     const name = fields.find((f) => f.id === b.source)?.label;
     return name ? (b.kind === "total" ? name + " total" : name) : b.text || kinds[b.kind];
@@ -38,7 +100,9 @@ export function Layout({ t, commit }: Props) {
         )}
       </div>
       <small>
-        Fields use their message settings. Private and omitted fields stay out of this list.
+        {custom
+          ? "Edit a block to change its spacing. Reset restores the form’s original spacing."
+          : "Select No blank line to start a field directly below the previous one. Customize order to join fields on one line."}
       </small>
       <div>
         {blocks.map((b, i) => (
@@ -46,7 +110,22 @@ export function Layout({ t, commit }: Props) {
             <DialogButton className="name grow" disabled={!custom} onClick={() => select(b)}>
               {title(b)}
             </DialogButton>
-            <small>{kinds[b.kind]}</small>
+            {!custom && i > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  aria-label={"No blank line before " + title(b)}
+                  checked={b.tight}
+                  onChange={(e) => setFormSpacing(b.source, e.target.checked)}
+                />
+                No blank line
+              </label>
+            )}
+            {custom && (
+              <small>
+                {b.joinBefore !== undefined && canJoin(b) ? "Same line" : kinds[b.kind]}
+              </small>
+            )}
             {custom && (
               <>
                 <DialogButton onClick={() => select(b)}>Edit</DialogButton>
@@ -84,7 +163,9 @@ export function Layout({ t, commit }: Props) {
             <Select
               label="Block type"
               value={selected.kind}
-              onChange={(kind) => select({ ...selected, kind, text: "", source: "" })}
+              onChange={(kind) =>
+                select({ ...selected, kind, text: "", source: "", joinBefore: undefined })
+              }
             >
               {Object.entries(kinds).map(([k, v]) => (
                 <option
@@ -135,11 +216,25 @@ export function Layout({ t, commit }: Props) {
                   items={{ none: "None", bold: "Bold", italic: "Italic" }}
                   onChange={(emphasis) => select({ ...selected, emphasis })}
                 />
-                <Check
-                  label="No blank line before this block"
-                  checked={selected.tight}
-                  onChange={(tight) => select({ ...selected, tight })}
-                />
+                {canJoin(selected) && (
+                  <Check
+                    label="Same line as previous block"
+                    checked={selected.joinBefore !== undefined}
+                    onChange={(on) => select({ ...selected, joinBefore: on ? " " : undefined })}
+                  />
+                )}
+                {selected.joinBefore !== undefined && canJoin(selected) ? (
+                  <Separator
+                    value={selected.joinBefore}
+                    change={(joinBefore) => select({ ...selected, joinBefore })}
+                  />
+                ) : prior && prior.kind !== "break" ? (
+                  <Check
+                    label="No blank line before this block"
+                    checked={selected.tight}
+                    onChange={(tight) => select({ ...selected, tight })}
+                  />
+                ) : null}
               </>
             )}
             <Footer cancel={() => select(undefined)} />

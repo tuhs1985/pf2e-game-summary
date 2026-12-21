@@ -199,9 +199,17 @@ function Defaults({
               label={title}
               value={f[k]}
               kind={f.kind}
+              placeholder={
+                f.kind === "choice" && k === "initial" && options.length
+                  ? "First choice (" + options[0].label + ")"
+                  : undefined
+              }
               options={options}
               onChange={change}
             />
+            {f.kind === "date" && k === "initial" && !f.initial && (
+              <small>Leave blank to use today’s date.</small>
+            )}
           </label>
         );
       })}
@@ -271,19 +279,24 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
       <Select
         label="Display as"
         value={f.style}
-        onChange={(style) => patch({ style })}
+        onChange={(style: Field["style"]) => patch({ style })}
         items={{
           label: "Label and value",
           body: "Value only",
-          title: "Title",
           bold: "Bold",
           italic: "Italic",
+          ...(f.kind === "paragraph" ? { quote: "Quote (> text)" } : {}),
           code: "Code block",
           hidden: "Omit from post",
         }}
       />
       {f.style !== "hidden" && (
         <>
+          {f.style === "quote" || f.style === "code" ? (
+            <small>Quotes and code blocks use their own lines and cannot be titles.</small>
+          ) : (
+            <Check label="Title" checked={!!f.title} onChange={(title) => patch({ title })} />
+          )}
           {f.style === "label" && (
             <TextBox
               label="Printed heading"
@@ -292,29 +305,61 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
               onChange={(printLabel) => patch({ printLabel })}
             />
           )}
+          <TextBox
+            label="Before text"
+            hint="The party earned "
+            value={f.beforeText ?? ""}
+            onChange={(beforeText) => patch({ beforeText })}
+          />
+          <TextBox
+            label="After text"
+            hint=" XP each."
+            value={f.afterText ?? ""}
+            onChange={(afterText) => patch({ afterText })}
+          />
+          <small>Include spaces around the value where needed.</small>
           {(f.style === "label" || f.badge) && (
             <TextBox label="Heading emoji" value={f.emoji} onChange={(emoji) => patch({ emoji })} />
+          )}
+          {f.kind !== "instruction" && (
+            <Check
+              label="Always show when empty"
+              checked={f.showEmpty ?? (f.kind === "text" && !!f.fallback.trim())}
+              onChange={(showEmpty) => patch({ showEmpty })}
+            />
           )}
           {f.kind === "text" && (
             <TextBox
               label="Fallback text"
               value={f.fallback}
-              onChange={(fallback) => patch({ fallback })}
+              onChange={(fallback) =>
+                patch({ fallback, showEmpty: fallback.trim() ? true : undefined })
+              }
+            />
+          )}
+          {f.showEmpty && f.kind !== "text" && f.kind !== "instruction" && (
+            <TextBox
+              label="Text when empty"
+              value={f.emptyText ?? ""}
+              hint="Leave blank for the heading only"
+              onChange={(emptyText) => patch({ emptyText })}
             />
           )}
           {isList(f.kind) && (
             <Select
               label="List format"
               value={f.listFormat}
-              items={{ plain: "Plain", numbered: "Numbered", bullets: "Bullets" }}
+              items={{
+                plain: "Plain",
+                numbered: "Numbered",
+                bullets: "Bullets",
+                ...(f.kind === "players" || f.kind === "group"
+                  ? { inline: "Inline (comma-separated)" }
+                  : {}),
+              }}
               onChange={(listFormat) => patch({ listFormat })}
             />
           )}
-          <Check
-            label="No blank line before this field"
-            checked={f.tight}
-            onChange={(tight) => patch({ tight })}
-          />
         </>
       )}
     </details>
@@ -322,9 +367,13 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
 }
 
 export function FieldEditor({ t, section, original, close, commit, remove }: EditorProps) {
-  const [f, setF] = useState(() =>
-    original ? structuredClone(original) : { ...makeField("text", "Field"), label: "" },
-  );
+  const [f, setF] = useState<Field>(() => {
+    if (!original) return { ...makeField("text", "Field"), label: "" };
+    const field = structuredClone(original);
+    // Earlier templates combined a heading and bold text in one style.
+    if (field.style === "title") return { ...field, style: "bold", title: true };
+    return field;
+  });
   const [choices, setChoices] = useState(t.choices);
   const [error, setError] = useState("");
   const [dest, setDest] = useState(section.id);
@@ -357,6 +406,10 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
           ...f,
           initial: "",
           example: "",
+          showEmpty: undefined,
+          emptyText: undefined,
+          beforeText: undefined,
+          afterText: undefined,
           columns: f.columns.map((c) => ({ ...c, initial: "", example: "" })),
         }
       : f;
@@ -367,7 +420,9 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
     target.fields.splice(index !== -1 && src === target ? index : target.fields.length, 0, field);
     if (
       next.layout &&
-      (!original || f.style !== original.style || f.private !== original.private)
+      (!original ||
+        (f.style === "hidden") !== (original.style === "hidden") ||
+        f.private !== original.private)
     ) {
       if (f.private || f.style === "hidden")
         next.layout = next.layout.filter((b) => b.source !== f.id);

@@ -226,7 +226,7 @@ export function evaluate(t: Template, answers: Answers) {
       const id = f.rule.source;
       if (!active[id] || !matches(f, all.get(id)!, active[id])) return;
     }
-    const a = answers[f.id] ?? initialAnswer(f);
+    const a = answers[f.id] ?? initialAnswer(f, t);
     if (f.kind === "formula") {
       try {
         active[f.id] = answer(calculate(f, all, active));

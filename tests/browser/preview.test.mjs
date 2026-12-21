@@ -12,6 +12,52 @@ import {
 import { shareTemplate } from "../../src/core/files.ts";
 import v1 from "../v1.json" with { type: "json" };
 
+test("older titles open as bold headings and can use italic with surrounding text", async (t) => {
+  const p = await screen(t, 390);
+  await importGgs(p);
+  await click(p, "Designer");
+  const d = p.getByRole("dialog");
+  await click(p, "Edit Game name");
+  await d.getByText("Message formatting", { exact: true }).click();
+  assert.ok(await label(d, "Title").isChecked());
+  assert.equal(await label(d, "Display as").inputValue(), "bold");
+  await label(d, "Display as").selectOption("italic");
+  await label(d, "Title").uncheck();
+  assert.equal(await label(d, "Display as").inputValue(), "italic");
+  await label(d, "Title").check();
+  await fill(d, "Before text", "Game ");
+  await fill(d, "After text", "!");
+  await click(d, "Save");
+  await p.locator(".post h3 em").first().waitFor();
+  await fits(p);
+  await click(p, "Use template");
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await fill(p, "Game name", "Nightfall");
+  await fill(p, "Event summary", "Done");
+  await click(p, "Generate Summary");
+  assert.equal((await copies(p)).at(-1), "# *Game Nightfall!*\n\nDone");
+});
+
+test("paragraph quotes appear in preview and survive saving and copying", async (t) => {
+  const p = await screen(t, 390);
+  await click(p, "Designer");
+  await click(p, "Duplicate template");
+  await fill(p, "Template name", "Quoted recap");
+  await click(p, "Edit Recap");
+  const d = p.getByRole("dialog");
+  await d.getByText("Message formatting", { exact: true }).click();
+  await label(d, "Display as").selectOption("quote");
+  await click(d, "Save");
+  await p.locator("blockquote").waitFor();
+  await click(p, "Use template");
+  await p.getByText("Saved on this device", { exact: true }).waitFor();
+  await p.reload();
+  await fill(p, "Recap", "First\nSecond");
+  await click(p, "Generate Summary");
+  assert.equal((await copies(p)).at(-1), "> First\n> Second");
+});
+
 test("Designer opens a formatted sample, keeps literal user content safe, and offers the exact Markdown", async (t) => {
   const p = await screen(t, 390);
   await importGgs(p);
