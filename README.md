@@ -7,6 +7,7 @@ V2 is an installable progressive web app (PWA). Open it online once so the brows
 In a browser, hover over or focus the three dots beside the title to reveal **← Return** to the [PF2e Suite Portal](https://tools.tuhsrpg.com/). On a phone, tap once to reveal the link and again to follow it. The link is hidden in the installed app and fullscreen mode.
 
 - [Read the guide](docs/v2-guide.md) for player IDs, rewards, calculations, layout, backups and phone instructions.
+- Choose **Files → Browse curated templates** to preview a [curated template](templates/) from GitHub. Select **Import copy** to use it locally. Browsing requires a connection.
 - [GGS](docs/examples/GGS.template.json), [Covalon](docs/examples/Covalon.template.json), [Friday Mystery](docs/examples/Friday-Mystery.template.json) and [Salvage](docs/examples/Salvage.template.json) are empty templates. Open **Files → Import template or session** in V2 to try them.
 - [Verification notes](docs/v2-verification.md) list test coverage and confirmed physical phone walkthroughs.
 
@@ -27,7 +28,7 @@ You can build Game Summary as a single file that opens offline in a desktop brow
 
 The HTML file contains the app only. Use **Files → Share template** or **Files → Export session** to move your work separately. Export a backup before moving or replacing the HTML file, since browsers can limit storage for local files.
 
-To get updates, repeat the build with the latest source. GitHub releases link to the [hosted app](https://summary.tuhsrpg.com/).
+To get updates, repeat the build with the latest source or use the [hosted app](https://summary.tuhsrpg.com/). Starting at 2.5.0, [milestone releases](https://github.com/tuhs1985/pf2e-game-summary/releases) include a tested HTML download at each X.5.0 and X.0.0. See the [changelog](CHANGELOG.md) for intermediate website updates.
 
 ## Run locally or build the web app
 
@@ -46,6 +47,8 @@ npm run preview
 ```
 
 ## Publish to GitHub Pages
+
+Follow the [versioning workflow](docs/WORKFLOW.md#versioned-releases) before shipping a website update. Publishing a GitHub release is separate.
 
 Push source changes to `main`. To update the live site from the reviewed checkout, run the following separately.
 

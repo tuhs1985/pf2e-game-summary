@@ -1,0 +1,24 @@
+# Game Summary releases
+
+[Open Game Summary](https://summary.tuhsrpg.com/) for the latest website updates. New standalone downloads start at 2.5.0 and follow the [milestone policy](docs/WORKFLOW.md#versioned-releases). GitHub records publication dates.
+
+## Unreleased
+
+### Website 2.2.0
+
+- **Feature** Browse curated templates from GitHub under Files, preview the fields and save an independent copy for offline use.
+
+## 2.1.0
+
+- Put multiple fields on one line, customize separators, format titles and quotes, and set defaults or fallback text.
+- List players inline, check the Discord character count and delete custom templates while retaining filled-in drafts.
+- The refreshed [2.1.0 download](https://github.com/tuhs1985/pf2e-game-summary/releases/tag/v2.1.0) includes the quick-start guide and independent scrolling added after the tag.
+
+## 2.0.0
+
+- Introduced the installable web app with Simple Recap, customizable templates, local drafts, private notes and portable sessions.
+- Provided the GGS layout as an optional template. This release linked to the hosted app.
+
+## 1.0.0
+
+- The original Discord summary form included players, ribbons, XP, bonuses and loot, with a standalone HTML build.

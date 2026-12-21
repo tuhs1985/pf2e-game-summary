@@ -1,0 +1,37 @@
+name: Publish Game Summary milestone
+
+on:
+  push:
+    tags: ['v2.5.0', 'v[3-9].[05].0', 'v[1-9][0-9]+.[05].0']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run release:prepare -- "$TAG"
+      - run: npm run build
+      - run: npm run test:browser
+      - name: Test the release HTML and cached PWA offline
+        run: RELEASE_HTML="dist-single/$TAG/Game-Summary-$TAG.html" npm run test:dist
+      - name: Publish the verified milestone
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "Game Summary $TAG" \
+            --notes-file "dist-single/$TAG/notes.md" "dist-single/$TAG/Game-Summary-$TAG.html"

@@ -7,6 +7,7 @@ import { launchBrowser } from "./browser/launch.mjs";
 import { preview } from "vite";
 import { devices } from "playwright";
 
+const standalone = pathToFileURL(resolve(process.env.RELEASE_HTML || "dist-single/Game-Summary.html")).href;
 let browser, server;
 before(async () => {
   browser = await launchBrowser();
@@ -96,7 +97,7 @@ test("the self-contained HTML runs directly offline with no other files, clipboa
       external.push(r.url());
   });
   await p.context().setOffline(true);
-  await p.goto(pathToFileURL(resolve("dist-single/Game-Summary.html")).href);
+  await p.goto(standalone);
   await exercise(p);
   assert.deepEqual(external, []);
 });
@@ -131,6 +132,32 @@ test(
   },
 );
 
+test("an imported catalog template remains available offline in the standalone app", async (t) => {
+  const p = await open(t, { storage: true });
+  await p.goto(standalone);
+  const item = { name: "Covalon.template.json", type: "file", size: 12449 };
+  await p.route("https://api.github.com/**", route => route.fulfill({ json: [item] }));
+  await p.route("https://raw.githubusercontent.com/**", async route =>
+    route.fulfill({ body: await readFile("docs/examples/Covalon.template.json") }));
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("Files");
+  await click("Browse curated templates");
+  await click("Preview Covalon");
+  await click("Import copy");
+  const selected = p.getByLabel("Template", { exact: true }).locator("option:checked");
+  assert.equal(await selected.innerText(), "Covalon");
+  await p.getByText("Saved on this device", {exact:true}).waitFor();
+  await p.unrouteAll();
+  await p.context().setOffline(true);
+  await p.reload();
+  assert.equal(await selected.innerText(), "Covalon");
+  await click("Files");
+  await click("Browse curated templates");
+  await p.getByRole("alert").waitFor();
+  await click("Back");
+  await p.getByRole("button", {name:"Import template or session"}).waitFor();
+});
+
 test(
   "the offline HTML exchanges files with a separate cached mobile profile after a restart",
   { timeout: 35000 },
@@ -143,7 +170,7 @@ test(
     const mobile = await open(t, { profile: devices[model], storage: true });
     await offlineWebApp(mobile);
     await desktop.context().setOffline(true);
-    await desktop.goto(pathToFileURL(resolve("dist-single/Game-Summary.html")).href);
+    await desktop.goto(standalone);
     const button = (p, name) => p.getByRole("button", { name, exact: true }).click();
     const field = (p, name) => p.getByLabel(name, { exact: true });
     async function transfer(p, file) {

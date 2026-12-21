@@ -6,6 +6,14 @@ Game Summary runs as a progressive web app. Visit once while online and let the 
 
 To remove a saved custom template from this device, select it and choose **Designer → Delete template**. Confirm to return to **Simple Recap**. Filled-in sessions remain available in **Drafts**. Simple Recap is built in and cannot be deleted.
 
+## Choose a curated template
+
+1. While online, open **Files → Browse curated templates**. Choose **Preview** beside a name to see its sections, fields and revision.
+2. Use **Back** to compare templates or **Import copy** to start a session. An existing template with the same name stays intact.
+3. After the app says **Saved on this device**, the copy is available offline in that browser. **Refresh** checks the public folder again. Import an update as another copy to keep your edits.
+
+Browsing requests the public list and selected file from GitHub. Your drafts stay on your device. If GitHub is unavailable, use **Files → Import template or session** with a file you already have.
+
 ## After a game
 
 1. In **Session**, resume the open draft or choose **Drafts** to reopen another one. **New session** keeps the previous draft and opens a clean form. Reuse campaign information or the roster only when you want to carry it forward.

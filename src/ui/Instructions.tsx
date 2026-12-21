@@ -17,8 +17,8 @@ export function Instructions() {
         <h2>Quick start</h2>
         <ol>
           <li>
-            Start with <strong>Simple Recap</strong> or import a template through{" "}
-            <strong>Files</strong>.
+            Start with <strong>Simple Recap</strong> or choose{" "}
+            <strong>Files → Browse curated templates</strong>.
           </li>
           <li>
             Fill in your session details. Use <strong>Drafts</strong> to resume a saved session.
