@@ -44,7 +44,7 @@ Game Summary SHALL remain an installable progressive web app at https://summary.
 
 #### Scenario: First visit
 - **WHEN** a user opens the hosted app online in a compatible browser
-- **THEN** the app loads in the browser, provides an installable web manifest and caches the files needed for offline use.
+- **THEN** the app loads, provides an installable web manifest and caches the files needed for offline use.
 
 #### Scenario: Offline return
 - **WHEN** a user reopens the cached app without a network connection
@@ -57,3 +57,19 @@ Game Summary SHALL remain an installable progressive web app at https://summary.
 #### Scenario: Milestone download
 - **WHEN** an approved milestone is released
 - **THEN** the attached HTML opens directly offline and the notes include the accumulated website changes.
+
+### Requirement: Curated templates
+
+Game Summary SHALL offer a user-initiated catalog of template files from the repository’s public `templates/` folder on main. It SHALL validate the selected template and require confirmation before creating an independent copy. It SHALL NOT upload local session data, install templates automatically or import sessions through this catalog.
+
+#### Scenario: Preview and confirm
+- **WHEN** a user selects a curated template
+- **THEN** the app shows its name, revision and structure and creates a local copy only after confirmation, retaining previous drafts and templates.
+
+#### Scenario: Unavailable or invalid content
+- **WHEN** the catalog cannot load or the selection fails validation
+- **THEN** the user can retry or return to local file import with their work unchanged.
+
+#### Scenario: Offline use
+- **WHEN** a saved copy is reopened offline
+- **THEN** the app can use it without requesting GitHub access.
