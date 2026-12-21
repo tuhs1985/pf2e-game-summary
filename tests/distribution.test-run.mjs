@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -77,15 +78,23 @@ test("the Pages build targets the Summary domain and includes the installable ap
   assert.equal(app.start_url, "/");
   assert.equal(app.scope, "/");
   assert.equal(app.display, "standalone");
+  const html = await readFile("dist/index.html", "utf8");
+  const legacy = JSON.parse(await readFile("dist/manifest.json", "utf8"));
+  assert.deepEqual(legacy.icons, app.icons);
   for (const size of [192, 512]) {
     const icon = app.icons.find((item) => item.sizes === size + "x" + size);
-    assert.equal(icon.src, "/icon-" + size + ".png");
+    const source = await readFile(`public/icon-${size}.png`);
+    const hash = createHash("sha256").update(source).digest("hex").slice(0, 12);
+    assert.equal(icon.src, `/icon-${size}-${hash}.png`);
+    if (size === 192) {
+      assert.ok(html.includes(`rel="apple-touch-icon" href="${icon.src}"`));
+      assert.ok(html.includes(`rel="icon" type="image/png" href="${icon.src}"`));
+    }
     const bytes = await readFile("dist" + icon.src);
+    assert.ok(bytes.equals(source));
     assert.equal(bytes.readUInt32BE(16), size);
     assert.equal(bytes.readUInt32BE(20), size);
   }
-  const html = await readFile("dist/index.html", "utf8");
-  assert.match(html, /rel="apple-touch-icon" href="\/icon-192.png"/);
   assert.match(html, /serviceWorker\.register\(['"]\/sw\.js/);
 });
 
@@ -128,6 +137,16 @@ test(
   async (t) => {
     const p = await open(t);
     await offlineWebApp(p);
+    const app = JSON.parse(await readFile("dist/manifest.webmanifest", "utf8"));
+    for (const { src, sizes } of app.icons) {
+      const width = await p.evaluate(async (path) => {
+        const image = new Image();
+        image.src = path;
+        await image.decode();
+        return image.naturalWidth;
+      }, src);
+      assert.equal(sizes, `${width}x${width}`);
+    }
     await exercise(p);
   },
 );

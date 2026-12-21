@@ -48,6 +48,8 @@ npm run preview
 
 ## Publish to GitHub Pages
 
+To update the app icon, replace `public/icon-192.png` and `public/icon-512.png` at their existing sizes. The production build gives each icon a new filename when its contents change and updates both manifests and the browser links. Keep the source filenames unchanged. The browser controls when an installed app refreshes its icon.
+
 Follow the [versioning workflow](docs/WORKFLOW.md#versioned-releases) before shipping a website update. Publishing a GitHub release is separate.
 
 Push source changes to `main`. To update the live site from the reviewed checkout, run the following separately.

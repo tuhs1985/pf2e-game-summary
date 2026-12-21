@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Website 2.2.3
+
+- **Fix** Give updated icons new filenames so browsers can detect artwork changes for installed apps.
+
 ### Website 2.2.2
 
 - **Fix** Update the browser and installed app icons to read RPGSUM.
