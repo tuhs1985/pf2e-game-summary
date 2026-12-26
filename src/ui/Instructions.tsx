@@ -30,7 +30,7 @@ export function Instructions() {
         </ol>
         <p>
           In <strong>Designer</strong>, edit the fields and message layout, then choose{" "}
-          <strong>Use template</strong> to open the updated form.
+          <strong>Save and use</strong> to open the updated form.
         </p>
         <a
           href="https://github.com/tuhs1985/pf2e-game-summary/blob/main/docs/v2-guide.md"

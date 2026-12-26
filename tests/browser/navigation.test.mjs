@@ -181,7 +181,7 @@ test("keyboard moves, duplicates, updates sections and checks deletion before un
   await key("Duplicate section Rewards");
   await key("Move section Rewards copy up");
   const legends = () =>
-    p.locator(".entry-pane > article > fieldset > legend").allTextContents();
+    p.locator('.entry-pane [aria-label="Sections"] > [data-reorder-row] > fieldset > legend').allTextContents();
   assert.deepEqual(await legends(), ["Game Information", "Rewards copy", "Rewards"]);
   await key("Edit section Rewards copy");
   await fill(dialog(p), "Section name", "Other rewards");

@@ -51,7 +51,7 @@ for (const ggs of [false, true])
     await d.getByText("Message formatting", { exact: true }).click();
     await choose(d, "List format", "Inline (comma-separated)");
     await save(p);
-    await click(p, "Use template");
+    await click(p, "Save and use");
     await p.getByText("Saved on this device", { exact: true }).waitFor();
     await p.reload();
     await fill(p, ggs ? "Event summary" : "Recap", "A quiet evening.");
@@ -94,7 +94,7 @@ test("duplicate Simple Recap into Friday Mystery, reorder, undo, enter custom ro
   await save(p);
   await click(p, "Move GM notes up");
   await click(p, "Undo");
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await fill(p, "Session title", "The Empty Ferry");
   await click(p, "+ Add investigator");
   await fill(p, "Name 1", "Ellis");
@@ -147,7 +147,8 @@ test("designer can build a salvage split and validate the zero divisor", async (
   await p.getByText("30 credits", { exact: true }).waitFor();
   await click(p, "Remove Crew 1");
   await p.getByText("45 credits", { exact: true }).waitFor();
-  await click(p, "Use template");
+  await click(p, "Save and use");
+  await button(p, "Generate Summary").waitFor();
   assert.equal(await label(p, "Name 1").count(), 0);
   await fill(p, "Recovered", "100");
   await fill(p, "Expenses", "10");
@@ -199,7 +200,7 @@ test("shared choices, conditional visibility, deletion protection and cycle dete
   await click(d, "Remove field");
   await d.getByText(/used by Sponsor/).waitFor();
   await click(d, "Cancel");
-  await click(p, "Use template");
+  await click(p, "Save and use");
   assert.equal(await label(p, "Honor").locator("option:checked").innerText(), "Guild");
   await label(p, "Sponsor").waitFor();
   await label(p, "Honor").selectOption("");
@@ -226,7 +227,7 @@ test("date fields start on the local day and keep changed and cleared dates afte
   await blank(p, "Calendar");
   await add(p, "Game day", "Date");
   await save(p);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   const day = label(p, "Game day");
   assert.equal(await day.inputValue(), "2028-02-29");
   await click(p, "Generate Summary");
@@ -250,7 +251,7 @@ test("empty paragraph text survives reload and gives way to the session answer",
   await label(d, "Always show when empty").check();
   await fill(d, "Text when empty", "None");
   await save(p);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await p.getByText("Saved on this device", { exact: true }).waitFor();
   await p.reload();
   assert.equal(await label(p, "Treasure").inputValue(), "");
@@ -319,7 +320,7 @@ test("phone message layout saves preset and custom separators", async (t) => {
     if (separator === "Custom") await fill(d, "Custom separator", " :: ");
     await save(p);
   }
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await p.getByText("Saved on this device", { exact: true }).waitFor();
   await p.reload();
   await fill(p, "Recap", "Exploration");
@@ -349,7 +350,7 @@ test("custom message order and sample edits stay separate from session answers",
   const preview = await p.locator("pre").innerText();
   assert.ok(preview.startsWith("Sample only"));
   assert.ok(preview.endsWith("Thank you"));
-  await click(p, "Use template");
+  await click(p, "Save and use");
   assert.equal(await label(p, "Recap").inputValue(), "");
   await fill(p, "Recap", "Real session");
   await click(p, "Generate Summary");

@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { WorkspacePanes } from "./WorkspacePanes.tsx";
 import {
   duplicateSection,
@@ -26,9 +26,11 @@ import { kindLabels, limits, templateSchema } from "../core/model.ts";
 import { Layout } from "./Layout.tsx";
 import { Preview } from "./Preview.tsx";
 import { DiscordCount } from "./DiscordCount.tsx";
+import { Grip, ReorderList, ReorderRow } from "./Reorder.tsx";
 
 type Selection =
-  { kind: "section"; section?: Section } | { kind: "field"; section: Section; field?: Field };
+  | { kind: "section"; section?: Section }
+  | { kind: "field"; section: Section; field?: Field };
 function copyName(value: string, n = 1) {
   const suffix = n === 1 ? " copy" : " copy " + n;
   return value.slice(0, limits.name - suffix.length).trimEnd() + suffix;
@@ -38,7 +40,7 @@ type Props = {
   template: Template;
   isNew: boolean;
   onDelete?: () => void;
-  save: (t: Template, use: boolean) => void;
+  save: (t: Template, use: boolean) => Promise<void>;
   nameUsed: (t: Template) => boolean;
   onDirty: (dirty: boolean) => void;
 };
@@ -54,7 +56,9 @@ function SectionEditor({
   remove: (s: Section) => string;
   close: () => void;
 }) {
-  const [s, update] = useState(() => section ?? { ...makeSection("Section"), name: "" });
+  const [s, update] = useState(
+    () => section ?? { ...makeSection("Section"), name: "" },
+  );
   const [error, setError] = useState("");
   return (
     <Modal title={section ? "Edit section" : "Add section"} onClose={close}>
@@ -75,7 +79,11 @@ function SectionEditor({
           value={s.name}
           onChange={(name) => update({ ...s, name })}
         />
-        <TextBox label="Help text" value={s.help} onChange={(help) => update({ ...s, help })} />
+        <TextBox
+          label="Help text"
+          value={s.help}
+          onChange={(help) => update({ ...s, help })}
+        />
         <Check
           label="Start collapsed when optional"
           checked={s.collapsed}
@@ -83,7 +91,11 @@ function SectionEditor({
         />
         <Footer error={error} cancel={close}>
           {section && (
-            <button type="button" className="bad" onClick={() => setError(remove(section))}>
+            <button
+              type="button"
+              className="bad"
+              onClick={() => setError(remove(section))}
+            >
               Remove section
             </button>
           )}
@@ -107,18 +119,26 @@ export function Designer({
   const [selection, select] = useState<Selection>();
   const [layoutMode, layout] = useState(false);
   const [formMode, form] = useState(false);
-  const [format, setFormat] = useState<"preview" | "discord" | "plain">("preview");
+  const [format, setFormat] = useState<"preview" | "discord" | "plain">(
+    "preview",
+  );
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [testValues, test] = useState<
     Record<string, { kind: Field["kind"]; private: boolean; answer: Answer }>
   >({});
   const preview = useRef<HTMLElement>(null);
+  useEffect(() => {
+    set(template);
+    setHistory([]);
+  }, [template]);
   const original = starters.some((s) => s.id === t.id);
   const changed = history.length > 0 || isNew || t.id !== template.id;
   const values = sampleAnswers(t);
   for (const f of fieldsOf(t)) {
     const entry = testValues[f.id];
-    if (entry?.kind === f.kind && entry.private === f.private) values[f.id] = entry.answer;
+    if (entry?.kind === f.kind && entry.private === f.private)
+      values[f.id] = entry.answer;
   }
   function tryValues(v: Answers) {
     const next = { ...testValues };
@@ -153,9 +173,20 @@ export function Designer({
     for (let i = 2; nameUsed(copy); i++) copy.name = copyName(base, i);
     return copy;
   }
-  function finish(use: boolean) {
+  async function finish(use: boolean) {
     if (!changed && !isNew) {
-      if (use) save(template, true);
+      if (use) {
+        setSaving(true);
+        try {
+          await save(template, true);
+        } catch (err) {
+          setError(
+            err instanceof Error ? err.message : "Could not save the template.",
+          );
+        } finally {
+          setSaving(false);
+        }
+      }
       return;
     }
     let next = original
@@ -163,7 +194,10 @@ export function Designer({
       : t.id === template.id && !isNew
         ? nextRevision(t)
         : structuredClone(t);
-    next.name = original && t.name.trim() !== template.name ? t.name.trim() : next.name.trim();
+    next.name =
+      original && t.name.trim() !== template.name
+        ? t.name.trim()
+        : next.name.trim();
     const issue = !next.name
       ? "Enter a template name."
       : nameUsed(next)
@@ -182,11 +216,21 @@ export function Designer({
       );
       return;
     }
-    save(validated.data, use);
+    setSaving(true);
+    try {
+      await save(validated.data, use);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not save the template.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
   function remove(ids: string[], section?: Section) {
     const dependencies = fieldsOf(t).filter(
-      (f) => !ids.includes(f.id) && references(f).some((id) => ids.includes(id)),
+      (f) =>
+        !ids.includes(f.id) && references(f).some((id) => ids.includes(id)),
     );
     if (dependencies.length)
       return (
@@ -206,8 +250,10 @@ export function Designer({
       return "";
     const next = structuredClone(t);
     next.sections = next.sections.filter((s) => section?.id !== s.id);
-    for (const s of next.sections) s.fields = s.fields.filter((f) => !ids.includes(f.id));
-    if (next.layout) next.layout = next.layout.filter((b) => !ids.includes(b.source));
+    for (const s of next.sections)
+      s.fields = s.fields.filter((f) => !ids.includes(f.id));
+    if (next.layout)
+      next.layout = next.layout.filter((b) => !ids.includes(b.source));
     commit(next);
     return "";
   }
@@ -227,71 +273,96 @@ export function Designer({
   }
 
   const close = () => select(undefined);
-  const sample = formMode ? "" : message(t, values, format === "plain" ? "plain" : "discord");
+  const sample = formMode
+    ? ""
+    : message(t, values, format === "plain" ? "plain" : "discord");
   const sections: ReactNode = t.sections.map((s, i) => (
-    <fieldset key={s.id}>
-      <legend>{s.name}</legend>
-      <div className="bar">
-        <nav>
-          <DialogButton
-            aria-label={"Edit section " + s.name}
-            onClick={() => select({ kind: "section", section: s })}
-          >
-            Edit section
-          </DialogButton>
-          <button
-            aria-label={"Duplicate section " + s.name}
-            title="Duplicate section"
-            onClick={() => duplicate(s)}
-          >
-            ⧉
-          </button>
-        </nav>
-        <Order
-          name={"section " + s.name}
-          index={i}
-          length={t.sections.length}
-          move={(dest) => commit({ ...t, sections: reordered(t.sections, i, dest) })}
-        />
-      </div>
-      {s.fields.map((f, j) => {
-        const edit = () => select({ kind: "field", section: s, field: f });
-        return (
-          <div className="line" key={f.id}>
-            <DialogButton className="name grow" onClick={edit}>
-              {f.label}
-              <small>
-                {f.private ? "Private · " : ""}
-                {kindLabels[f.kind]}
-              </small>
-            </DialogButton>
-            <DialogButton onClick={edit} aria-label={"Edit " + f.label}>
-              Edit
+    <ReorderRow key={s.id} id={s.id} index={i}>
+      <fieldset>
+        <legend>{s.name}</legend>
+        <div className="bar">
+          <nav>
+            <Grip name={"section " + s.name} />
+            <DialogButton
+              aria-label={"Edit section " + s.name}
+              onClick={() => select({ kind: "section", section: s })}
+            >
+              Edit section
             </DialogButton>
             <button
-              aria-label={"Duplicate " + f.label}
-              title="Duplicate field"
-              onClick={() => duplicate(s, j)}
+              aria-label={"Duplicate section " + s.name}
+              title="Duplicate section"
+              onClick={() => duplicate(s)}
             >
               ⧉
             </button>
-            <Order
-              name={f.label}
-              index={j}
-              length={s.fields.length}
-              move={(dest) => {
-                const next = structuredClone(t);
-                moveField(next, f.id, s.id, dest);
-                commit(next);
-              }}
-            />
-          </div>
-        );
-      })}
-      <DialogButton className="wide" onClick={() => select({ kind: "field", section: s })}>
-        + Add field
-      </DialogButton>
-    </fieldset>
+          </nav>
+          <Order
+            name={"section " + s.name}
+            index={i}
+            length={t.sections.length}
+            move={(dest) =>
+              commit({ ...t, sections: reordered(t.sections, i, dest) })
+            }
+          />
+        </div>
+        <ReorderList
+          label={s.name + " fields"}
+          ids={s.fields.map((f) => f.id)}
+          move={(from, to) => {
+            const next = structuredClone(t);
+            next.sections[i].fields = reordered(
+              next.sections[i].fields,
+              from,
+              to,
+            );
+            commit(next);
+          }}
+        >
+          {s.fields.map((f, j) => {
+            const edit = () => select({ kind: "field", section: s, field: f });
+            return (
+              <ReorderRow className="line" key={f.id} id={f.id} index={j}>
+                <Grip name={f.label} />
+                <DialogButton className="name grow" onClick={edit}>
+                  {f.label}
+                  <small>
+                    {f.private ? "Private · " : ""}
+                    {kindLabels[f.kind]}
+                  </small>
+                </DialogButton>
+                <DialogButton onClick={edit} aria-label={"Edit " + f.label}>
+                  Edit
+                </DialogButton>
+                <button
+                  aria-label={"Duplicate " + f.label}
+                  title="Duplicate field"
+                  onClick={() => duplicate(s, j)}
+                >
+                  ⧉
+                </button>
+                <Order
+                  name={f.label}
+                  index={j}
+                  length={s.fields.length}
+                  move={(dest) => {
+                    const next = structuredClone(t);
+                    moveField(next, f.id, s.id, dest);
+                    commit(next);
+                  }}
+                />
+              </ReorderRow>
+            );
+          })}
+        </ReorderList>
+        <DialogButton
+          className="wide"
+          onClick={() => select({ kind: "field", section: s })}
+        >
+          + Add field
+        </DialogButton>
+      </fieldset>
+    </ReorderRow>
   ));
   return (
     <>
@@ -300,13 +371,39 @@ export function Designer({
           <div className="bar">
             <h2>Template designer</h2>
             <nav>
-              <button onClick={undo} disabled={!history.length}>
-                Undo
-              </button>
-              <button className="jump" onClick={() => preview.current?.scrollIntoView()}>
+              <button
+                className="jump"
+                onClick={() => preview.current?.scrollIntoView()}
+              >
                 Preview ↓
               </button>
             </nav>
+          </div>
+          <div className="design-actions">
+            {error && (
+              <p className="bad" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="row">
+              <button onClick={undo} disabled={!history.length || saving}>
+                Undo
+              </button>
+              <button
+                className="grow"
+                disabled={!changed || saving}
+                onClick={() => finish(false)}
+              >
+                Save template
+              </button>
+              <button
+                className="primary grow"
+                disabled={saving}
+                onClick={() => finish(true)}
+              >
+                Save and use
+              </button>
+            </div>
           </div>
           <TextBox
             label="Template name"
@@ -322,7 +419,9 @@ export function Designer({
                   : "Revision " + t.revision}
             </small>
             <div className="row">
-              <button onClick={() => commit(freshCopy())}>Duplicate template</button>
+              <button onClick={() => commit(freshCopy())}>
+                Duplicate template
+              </button>
               {onDelete && t.id === template.id && (
                 <button className="bad" onClick={onDelete}>
                   Delete template
@@ -330,6 +429,7 @@ export function Designer({
               )}
             </div>
           </div>
+          {t.id !== template.id && <small>Session uses {template.name}</small>}
           <nav className="tabs">
             <button aria-pressed={!layoutMode} onClick={() => layout(false)}>
               Form
@@ -342,43 +442,52 @@ export function Designer({
             <Layout t={t} commit={commit} />
           ) : (
             <>
-              {sections}
-              <DialogButton className="wide" onClick={() => select({ kind: "section" })}>
+              <ReorderList
+                label="Sections"
+                ids={t.sections.map((s) => s.id)}
+                move={(from, to) =>
+                  commit({ ...t, sections: reordered(t.sections, from, to) })
+                }
+              >
+                {sections}
+              </ReorderList>
+              <DialogButton
+                className="wide"
+                onClick={() => select({ kind: "section" })}
+              >
                 + Add section
               </DialogButton>
             </>
           )}
-          {error && (
-            <p className="bad" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="row design-actions">
-            <button className="grow" disabled={!changed} onClick={() => finish(false)}>
-              Save template
-            </button>
-            <button className="primary grow" onClick={() => finish(true)}>
-              Use template
-            </button>
-          </div>
         </article>
         <article ref={preview} className="card side">
           <div className="bar">
             <h2>{formMode ? "Sample form" : "Sample message"}</h2>
-            <button onClick={() => form(!formMode)}>{formMode ? "Message" : "Try form"}</button>
+            <button onClick={() => form(!formMode)}>
+              {formMode ? "Message" : "Try form"}
+            </button>
           </div>
           {formMode ? (
             <SessionFields t={t} values={values} change={tryValues} />
           ) : (
             <>
               <nav className="tabs sample-tabs">
-                <button aria-pressed={format === "preview"} onClick={() => setFormat("preview")}>
+                <button
+                  aria-pressed={format === "preview"}
+                  onClick={() => setFormat("preview")}
+                >
                   Preview
                 </button>
-                <button aria-pressed={format === "discord"} onClick={() => setFormat("discord")}>
+                <button
+                  aria-pressed={format === "discord"}
+                  onClick={() => setFormat("discord")}
+                >
                   Markdown
                 </button>
-                <button aria-pressed={format === "plain"} onClick={() => setFormat("plain")}>
+                <button
+                  aria-pressed={format === "plain"}
+                  onClick={() => setFormat("plain")}
+                >
                   Plain text
                 </button>
               </nav>
@@ -392,11 +501,13 @@ export function Designer({
               )}
             </>
           )}
-          <small>Sample entries stay separate from sessions and shared templates.</small>
+          <small>
+            Sample entries stay separate from sessions and shared templates.
+          </small>
           <div className="bar">
             <button onClick={() => test({})}>Reset sample</button>
             <button className="jump" onClick={() => window.scrollTo(0, 0)}>
-              ↑ Designer
+              ↑ Editor
             </button>
           </div>
         </article>

@@ -46,7 +46,9 @@ export default function App() {
 }
 
 function Workspace({ storage }: { storage: Storage | null }) {
-  const [library, setLibrary] = useState(() => storage?.library ?? emptyLibrary());
+  const [library, setLibrary] = useState(
+    () => storage?.library ?? emptyLibrary(),
+  );
   const [saved, markSaved] = useState(library);
   const [saveError, setSaveError] = useState("");
   useEffect(() => {
@@ -109,8 +111,24 @@ function Workspace({ storage }: { storage: Storage | null }) {
       if (next) setLibrary(useTemplate(library, next));
     }
   }
-  function save(t: Template, use: boolean) {
-    if (installed || t !== draft.template) setLibrary(saveTemplate(library, t));
+  async function save(t: Template, use: boolean) {
+    if (!storage)
+      throw new Error(
+        "Storage unavailable. Your Designer edits remain in memory. Keep this page open and retry when storage is available.",
+      );
+    const next =
+      installed || t !== draft.template ? saveTemplate(library, t) : library;
+    try {
+      await storage.save(next);
+    } catch (err) {
+      throw new Error(
+        "Could not save the template. Your Designer edits are still here. " +
+          (err instanceof Error ? err.message : "Try again."),
+      );
+    }
+    setLibrary(next);
+    markSaved(next);
+    setSaveError("");
     setBlank(undefined);
     setDirty(false);
     designMode(!use);
@@ -183,23 +201,27 @@ function Workspace({ storage }: { storage: Storage | null }) {
           <option value="blank">+ Blank template</option>
         </select>
         <DialogButton onClick={() => open("files")}>Files</DialogButton>
+        {blank && <small>Session uses {current.name}</small>}
       </header>
       {(!storage || saveError) && (
         <p role="status" className="storage bad">
-          {saveError || "Storage unavailable. Use Files to export your work before closing."}
+          {saveError ||
+            "Storage unavailable. Use Files to export your work before closing."}
         </p>
       )}
       {design ? (
         <Designer
           saveStatus={saveStatus}
-          key={template.id + ":" + (blank ? "new" : template.revision)}
+          key={template.id}
           template={template}
           isNew={!!blank}
           nameUsed={(t) => nameUsed(library, t)}
           onDirty={setDirty}
           save={save}
           onDelete={
-            library.templates.some((t) => t.id === template.id) ? removeTemplate : undefined
+            library.templates.some((t) => t.id === template.id)
+              ? removeTemplate
+              : undefined
           }
         />
       ) : (
@@ -211,13 +233,18 @@ function Workspace({ storage }: { storage: Storage | null }) {
           actions={
             <>
               <nav>
-                <DialogButton onClick={() => open("drafts")}>Drafts</DialogButton>
-                <DialogButton onClick={() => open("new")}>New session</DialogButton>
+                <DialogButton onClick={() => open("drafts")}>
+                  Drafts
+                </DialogButton>
+                <DialogButton onClick={() => open("new")}>
+                  New session
+                </DialogButton>
               </nav>
               {draft.template.revision !== current.revision && (
                 <small>
-                  Using saved revision {draft.template.revision} of {draft.template.name}. New
-                  sessions use revision {current.revision}.
+                  Using saved revision {draft.template.revision} of{" "}
+                  {draft.template.name}. New sessions use revision{" "}
+                  {current.revision}.
                 </small>
               )}
             </>
@@ -225,7 +252,12 @@ function Workspace({ storage }: { storage: Storage | null }) {
         />
       )}
       {dialog === "new" && (
-        <NewSession draft={draft} current={current} start={resume} close={close} />
+        <NewSession
+          draft={draft}
+          current={current}
+          start={resume}
+          close={close}
+        />
       )}
       {dialog === "files" && (
         <Files

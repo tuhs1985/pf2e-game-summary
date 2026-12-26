@@ -113,7 +113,7 @@ test("new session offers opt-in reuse, retains old revisions, and moves focus in
   await click(p, "Edit Players");
   await label(d, "Start collapsed").check();
   await click(d, "Save");
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await fill(p, "Event summary", "Second");
   const summary = p.locator("summary").filter({ hasText: "Players" });
   await summary.click();
