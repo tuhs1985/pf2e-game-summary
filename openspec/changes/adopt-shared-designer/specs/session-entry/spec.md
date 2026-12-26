@@ -17,4 +17,4 @@ The Designer SHALL follow revision 1 of the shared TUHSRPG Designer conventions 
 
 #### Scenario: Accessible editing
 - **WHEN** a user edits a long layout
-- **THEN** Undo, Save template and Save and use remain available, field help explains examples and blank behavior, and resizing preserves edits and selections.
+- **THEN** Undo remains near the heading, Save template and Save and use remain together at the bottom of the editor with matching compact dimensions, field help explains examples and blank behavior, and resizing preserves edits and selections.

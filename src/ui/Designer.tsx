@@ -371,6 +371,7 @@ export function Designer({
           <div className="bar">
             <h2>Template designer</h2>
             <nav>
+              <button onClick={undo} disabled={!history.length || saving}>Undo</button>
               <button
                 className="jump"
                 onClick={() => preview.current?.scrollIntoView()}
@@ -378,32 +379,6 @@ export function Designer({
                 Preview ↓
               </button>
             </nav>
-          </div>
-          <div className="design-actions">
-            {error && (
-              <p className="bad" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="row">
-              <button onClick={undo} disabled={!history.length || saving}>
-                Undo
-              </button>
-              <button
-                className="grow"
-                disabled={!changed || saving}
-                onClick={() => finish(false)}
-              >
-                Save template
-              </button>
-              <button
-                className="primary grow"
-                disabled={saving}
-                onClick={() => finish(true)}
-              >
-                Save and use
-              </button>
-            </div>
           </div>
           <TextBox
             label="Template name"
@@ -459,6 +434,29 @@ export function Designer({
               </DialogButton>
             </>
           )}
+          <div className="design-actions">
+            {error && (
+              <p className="bad" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="row">
+              <button
+                className="grow"
+                disabled={!changed || saving}
+                onClick={() => finish(false)}
+              >
+                Save template
+              </button>
+              <button
+                className="grow"
+                disabled={saving}
+                onClick={() => finish(true)}
+              >
+                Save and use
+              </button>
+            </div>
+          </div>
         </article>
         <article ref={preview} className="card side">
           <div className="bar">
