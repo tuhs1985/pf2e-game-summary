@@ -16,8 +16,22 @@ import {
 } from "../core/model.ts";
 import { validateTemplate } from "../core/references.ts";
 import { Modal, Remove, Control, optionsFor } from "./Controls.tsx";
-import { TextBox, Check, Select, Footer, Order, reordered } from "./EditorControls.tsx";
-import { ChoiceEditor, blankSet, FormulaEditor, RuleEditor, startTerm } from "./Pickers.tsx";
+import {
+  TextBox,
+  Check,
+  Select,
+  Footer,
+  Order,
+  reordered,
+} from "./EditorControls.tsx";
+import {
+  ChoiceEditor,
+  blankSet,
+  FormulaEditor,
+  RuleEditor,
+  startTerm,
+} from "./Pickers.tsx";
+import { Grip, ReorderList, ReorderRow } from "./Reorder.tsx";
 
 type EditorProps = {
   t: Template;
@@ -36,95 +50,130 @@ type EditProps = {
 
 function Columns({ f, t, patch, sets }: EditProps) {
   function update(col: Column, p: Partial<Column>) {
-    patch({ columns: f.columns.map((c) => (c.id === col.id ? { ...c, ...p } : c)) });
+    patch({
+      columns: f.columns.map((c) => (c.id === col.id ? { ...c, ...p } : c)),
+    });
   }
   return (
     <fieldset className="stack">
       <legend>Row fields</legend>
-      <Check label="Single record" checked={f.single} onChange={(single) => patch({ single })} />
-      {f.columns.map((c, i) => (
-        <div className="step" key={c.id}>
-          <div className="bar">
-            <strong>Column {i + 1}</strong>
-            <nav>
-              <Order
-                name={"column " + (i + 1)}
-                index={i}
-                length={f.columns.length}
-                move={(index) => patch({ columns: reordered(f.columns, i, index) })}
-              />
-              {f.columns.length > 1 && (
-                <Remove
-                  label={"column " + (i + 1)}
-                  onClick={() => patch({ columns: f.columns.filter((x) => x.id !== c.id) })}
+      <Check
+        label="Single record"
+        checked={f.single}
+        onChange={(single) => patch({ single })}
+      />
+      <ReorderList
+        label="Row columns"
+        ids={f.columns.map((c) => c.id)}
+        move={(from, to) => patch({ columns: reordered(f.columns, from, to) })}
+      >
+        {f.columns.map((c, i) => (
+          <ReorderRow className="step" key={c.id} id={c.id} index={i}>
+            <div className="bar">
+              <Grip name={"column " + (i + 1)} />
+              <strong>Column {i + 1}</strong>
+              <nav>
+                <Order
+                  name={"column " + (i + 1)}
+                  index={i}
+                  length={f.columns.length}
+                  move={(index) =>
+                    patch({ columns: reordered(f.columns, i, index) })
+                  }
                 />
-              )}
-            </nav>
-          </div>
-          <TextBox
-            label={"Column " + (i + 1) + " label"}
-            value={c.label}
-            required
-            onChange={(label) => update(c, { label })}
-          />
-          <Select
-            label={"Column " + (i + 1) + " type"}
-            value={c.kind}
-            items={{
-              text: "Text",
-              paragraph: "Paragraph",
-              date: "Date",
-              number: "Number",
-              toggle: "Checkbox",
-              link: "Link",
-              choice: "Dropdown",
-              mention: "Discord mention",
-            }}
-            onChange={(kind) => {
-              let setId = "";
-              if (kind === "choice") {
-                const set = blankSet();
-                sets([...t.choices, set]);
-                setId = set.id;
-              }
-              update(c, { kind, setId, example: "", initial: "" });
-            }}
-          />
-          <Check
-            label={"Require column " + (i + 1)}
-            checked={c.required}
-            onChange={(required) => update(c, { required })}
-          />
-          {c.kind === "choice" && (
-            <ChoiceEditor
-              sets={t.choices}
-              name={c.label}
-              setId={c.setId}
-              change={(setId, s) => {
-                sets(s);
-                if (setId !== c.setId) update(c, { setId, initial: "", example: "" });
+                {f.columns.length > 1 && (
+                  <Remove
+                    label={"column " + (i + 1)}
+                    onClick={() =>
+                      patch({ columns: f.columns.filter((x) => x.id !== c.id) })
+                    }
+                  />
+                )}
+              </nav>
+            </div>
+            <TextBox
+              label={"Column " + (i + 1) + " label"}
+              value={c.label}
+              required
+              onChange={(label) => update(c, { label })}
+            />
+            <Select
+              label={"Column " + (i + 1) + " type"}
+              value={c.kind}
+              items={{
+                text: "Text",
+                paragraph: "Paragraph",
+                date: "Date",
+                number: "Number",
+                toggle: "Checkbox",
+                link: "Link",
+                choice: "Dropdown",
+                mention: "Discord mention",
+              }}
+              onChange={(kind) => {
+                let setId = "";
+                if (kind === "choice") {
+                  const set = blankSet();
+                  sets([...t.choices, set]);
+                  setId = set.id;
+                }
+                update(c, { kind, setId, example: "", initial: "" });
               }}
             />
-          )}
-          <details>
-            <summary>Column details</summary>
-            <TextBox label="Help" value={c.help} onChange={(help) => update(c, { help })} />
-            <TextBox
-              label="Placeholder"
-              value={c.placeholder}
-              onChange={(placeholder) => update(c, { placeholder })}
+            <Check
+              label={"Require column " + (i + 1)}
+              checked={c.required}
+              onChange={(required) => update(c, { required })}
             />
-            <Defaults f={c} t={t} patch={(p) => update(c, p)} privateField={f.private} />
-          </details>
-        </div>
-      ))}
+            {c.kind === "choice" && (
+              <ChoiceEditor
+                sets={t.choices}
+                name={c.label}
+                setId={c.setId}
+                change={(setId, s) => {
+                  sets(s);
+                  if (setId !== c.setId)
+                    update(c, { setId, initial: "", example: "" });
+                }}
+              />
+            )}
+            <details>
+              <summary>Column details</summary>
+              <TextBox
+                label="Help"
+                value={c.help}
+                onChange={(help) => update(c, { help })}
+              />
+              <TextBox
+                label="Placeholder"
+                value={c.placeholder}
+                onChange={(placeholder) => update(c, { placeholder })}
+              />
+              <Defaults
+                f={c}
+                t={t}
+                patch={(p) => update(c, p)}
+                privateField={f.private}
+              />
+            </details>
+          </ReorderRow>
+        ))}
+      </ReorderList>
       <button
         type="button"
-        onClick={() => patch({ columns: [...f.columns, { ...makeColumn("Column"), label: "" }] })}
+        onClick={() =>
+          patch({
+            columns: [...f.columns, { ...makeColumn("Column"), label: "" }],
+          })
+        }
       >
         + Add column
       </button>
-      <Check label="Child entries" checked={f.nested} onChange={(nested) => patch({ nested })} />
+      <Check
+        label="Child entries"
+        checked={f.nested}
+        onChange={(nested) => patch({ nested })}
+      />
       {f.nested && (
         <TextBox
           label="Child label"
@@ -183,7 +232,10 @@ function Defaults({
                   checked={selected.includes(o.id)}
                   onChange={(yes) =>
                     change(
-                      (yes ? [...selected, o.id] : selected.filter((id) => id !== o.id)).join(","),
+                      (yes
+                        ? [...selected, o.id]
+                        : selected.filter((id) => id !== o.id)
+                      ).join(","),
                     )
                   }
                 />
@@ -228,7 +280,13 @@ function ListOptions({ f, t, patch, sets }: EditProps) {
     );
   }
   function check(k: keyof Field, label: string) {
-    return <Check label={label} checked={!!f[k]} onChange={(v) => patch({ [k]: v })} />;
+    return (
+      <Check
+        label={label}
+        checked={!!f[k]}
+        onChange={(v) => patch({ [k]: v })}
+      />
+    );
   }
   return (
     <>
@@ -293,9 +351,15 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
       {f.style !== "hidden" && (
         <>
           {f.style === "quote" || f.style === "code" ? (
-            <small>Quotes and code blocks use their own lines and cannot be titles.</small>
+            <small>
+              Quotes and code blocks use their own lines and cannot be titles.
+            </small>
           ) : (
-            <Check label="Title" checked={!!f.title} onChange={(title) => patch({ title })} />
+            <Check
+              label="Title"
+              checked={!!f.title}
+              onChange={(title) => patch({ title })}
+            />
           )}
           {f.style === "label" && (
             <TextBox
@@ -319,12 +383,18 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
           />
           <small>Include spaces around the value where needed.</small>
           {(f.style === "label" || f.badge) && (
-            <TextBox label="Heading emoji" value={f.emoji} onChange={(emoji) => patch({ emoji })} />
+            <TextBox
+              label="Heading emoji"
+              value={f.emoji}
+              onChange={(emoji) => patch({ emoji })}
+            />
           )}
           {f.kind !== "instruction" && (
             <Check
               label="Always show when empty"
-              checked={f.showEmpty ?? (f.kind === "text" && !!f.fallback.trim())}
+              checked={
+                f.showEmpty ?? (f.kind === "text" && !!f.fallback.trim())
+              }
               onChange={(showEmpty) => patch({ showEmpty })}
             />
           )}
@@ -333,7 +403,10 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
               label="Fallback text"
               value={f.fallback}
               onChange={(fallback) =>
-                patch({ fallback, showEmpty: fallback.trim() ? true : undefined })
+                patch({
+                  fallback,
+                  showEmpty: fallback.trim() ? true : undefined,
+                })
               }
             />
           )}
@@ -366,12 +439,20 @@ function outputOptions(f: Field, patch: (p: Partial<Field>) => void) {
   );
 }
 
-export function FieldEditor({ t, section, original, close, commit, remove }: EditorProps) {
+export function FieldEditor({
+  t,
+  section,
+  original,
+  close,
+  commit,
+  remove,
+}: EditorProps) {
   const [f, setF] = useState<Field>(() => {
     if (!original) return { ...makeField("text", "Field"), label: "" };
     const field = structuredClone(original);
     // Earlier templates combined a heading and bold text in one style.
-    if (field.style === "title") return { ...field, style: "bold", title: true };
+    if (field.style === "title")
+      return { ...field, style: "bold", title: true };
     return field;
   });
   const [choices, setChoices] = useState(t.choices);
@@ -417,7 +498,11 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
     const index = src.fields.findIndex((field) => field.id === f.id);
     if (index !== -1) src.fields.splice(index, 1);
     const target = next.sections.find((s) => s.id === dest)!;
-    target.fields.splice(index !== -1 && src === target ? index : target.fields.length, 0, field);
+    target.fields.splice(
+      index !== -1 && src === target ? index : target.fields.length,
+      0,
+      field,
+    );
     if (
       next.layout &&
       (!original ||
@@ -437,14 +522,19 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
         });
     }
     const used = new Set(
-      fieldsOf(next).flatMap((x) => [x.setId, ...x.columns.map((c) => c.setId)]),
+      fieldsOf(next).flatMap((x) => [
+        x.setId,
+        ...x.columns.map((c) => c.setId),
+      ]),
     );
     next.choices = next.choices.filter(
       (s) => used.has(s.id) || t.choices.some((a) => a.id === s.id),
     );
     for (const s of next.choices)
       if (!s.name.trim())
-        s.name = (f.columns.find((c) => c.setId === s.id)?.label || f.label) + " choices";
+        s.name =
+          (f.columns.find((c) => c.setId === s.id)?.label || f.label) +
+          " choices";
     const parsed = templateSchema.safeParse(next);
     if (!parsed.success) {
       setError("Check field and choice names. Every name must be filled in.");
@@ -473,10 +563,29 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
           required
           onChange={(label) => patch({ label })}
         />
-        <Select label="Field type" value={f.kind} items={kindLabels} onChange={switchKind} />
+        <Select
+          label="Field type"
+          value={f.kind}
+          items={kindLabels}
+          onChange={switchKind}
+        />
+        <small className="field-guidance">
+          {f.kind === "date"
+            ? "Date · for example, 2026-12-26. Blank uses today’s date."
+            : f.kind === "choice"
+              ? "Dropdown · for example, Exploration. The first choice is used when no default is set."
+              : f.kind === "players"
+                ? "Players · enter a name and Discord user ID for each player. Empty rows are omitted."
+                : f.kind === "links"
+                  ? "Linked list · for example, a treasure statement with item names and links. Empty entries are omitted."
+                  : f.kind === "calculated"
+                    ? "Calculated list · for example, encounter XP plus bonuses. Empty rows are omitted from the total."
+                    : "Choose the value this field collects. Use sample values to check its output. Blank optional entries are omitted unless Always show is enabled."}
+        </small>
         {original && original.kind !== f.kind && (
           <small>
-            Changing type resets the field settings. Earlier drafts keep the original version.
+            Changing type resets the field settings. Earlier drafts keep the
+            original version.
           </small>
         )}
         {t.sections.length > 1 && (
@@ -498,7 +607,11 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
               }
             />
           )}
-          <Check label="Private" checked={f.private} onChange={(v) => patch({ private: v })} />
+          <Check
+            label="Private"
+            checked={f.private}
+            onChange={(v) => patch({ private: v })}
+          />
           {!f.required && (
             <Check
               label="Start collapsed"
@@ -507,7 +620,11 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
             />
           )}
         </div>
-        {f.private && <small>Hidden from messages. Defaults and examples will be cleared.</small>}
+        {f.private && (
+          <small>
+            Hidden from messages. Defaults and examples will be cleared.
+          </small>
+        )}
         {f.kind === "text" && (
           <Check
             label="Offer to reuse for a new session"
@@ -530,12 +647,18 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
             sets={choices}
             change={(setId, sets) => {
               setChoices(sets);
-              patch(setId === f.setId ? {} : { setId, initial: "", example: "" });
+              patch(
+                setId === f.setId ? {} : { setId, initial: "", example: "" },
+              );
             }}
           />
         )}
-        {isList(f.kind) && <ListOptions f={f} t={current} patch={patch} sets={setChoices} />}
-        {f.kind === "formula" && <FormulaEditor f={f} t={current} patch={patch} />}
+        {isList(f.kind) && (
+          <ListOptions f={f} t={current} patch={patch} sets={setChoices} />
+        )}
+        {f.kind === "formula" && (
+          <FormulaEditor f={f} t={current} patch={patch} />
+        )}
         <TextBox
           lines={f.kind === "instruction"}
           limit={2000}
@@ -552,14 +675,23 @@ export function FieldEditor({ t, section, original, close, commit, remove }: Edi
                 onChange={(placeholder) => patch({ placeholder })}
               />
             )}
-            <Defaults f={f} t={current} patch={patch} privateField={f.private} />
+            <Defaults
+              f={f}
+              t={current}
+              patch={patch}
+              privateField={f.private}
+            />
           </>
         )}
         <RuleEditor t={current} f={f} patch={patch} />
         {!f.private && outputOptions(f, patch)}
         <Footer error={error} cancel={close}>
           {original && (
-            <button type="button" className="bad" onClick={() => setError(remove([original.id]))}>
+            <button
+              type="button"
+              className="bad"
+              onClick={() => setError(remove([original.id]))}
+            >
               Remove field
             </button>
           )}

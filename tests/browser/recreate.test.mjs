@@ -106,7 +106,7 @@ test("rebuild Globetrotters from a blank template using only author controls and
   await label(p, "No blank line before Players").check();
   await label(p, "No blank line before Queue reminder").check();
   await fits(p);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await verifyGlobetrotters(p);
   assert.equal(await label(p, "Ribbons 1").locator("optgroup").count(), 4);
 });

@@ -30,7 +30,7 @@ test("older titles open as bold headings and can use italic with surrounding tex
   await click(d, "Save");
   await p.locator(".post h3 em").first().waitFor();
   await fits(p);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await p.getByText("Saved on this device", { exact: true }).waitFor();
   await p.reload();
   await fill(p, "Game name", "Nightfall");
@@ -50,7 +50,7 @@ test("paragraph quotes appear in preview and survive saving and copying", async 
   await label(d, "Display as").selectOption("quote");
   await click(d, "Save");
   await p.locator("blockquote").waitFor();
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await p.getByText("Saved on this device", { exact: true }).waitFor();
   await p.reload();
   await fill(p, "Recap", "First\nSecond");

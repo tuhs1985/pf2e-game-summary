@@ -86,7 +86,7 @@ test("reloading resumes a draft and earlier revisions remain usable", async (t) 
   assert.equal(await button(p, "Files").count(), 1);
   await click(p, "Designer");
   await fill(p, "Template name", "Home game");
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await fill(p, "Session title", "First night");
   await fill(p, "Recap", "The beginning");
   await saved(p);
@@ -97,7 +97,7 @@ test("reloading resumes a draft and earlier revisions remain usable", async (t) 
   await click(p, "Edit Recap");
   await fill(p, "Field label", "Highlights");
   await click(p, "Save");
-  await click(p, "Use template");
+  await click(p, "Save and use");
   assert.equal(await label(p, "Highlights").inputValue(), "");
   await click(p, "Drafts");
   await click(p, "Resume First night");
@@ -254,7 +254,7 @@ test("Files never shares the previous template while a different definition is u
   const exported = await file(p, "Share template");
   assert.match(exported.buffer.toString(), /My own setting/);
   assert.doesNotMatch(exported.buffer.toString(), /Globetrotters/);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   const fresh = await file(p, "Export session");
   assert.equal(JSON.parse(fresh.buffer.toString()).session.template.revision, 1);
 });
@@ -266,7 +266,7 @@ test("a long pasted name and a duplicated maximum length title remain restorable
   await fill(p, "Template name", "a".repeat(180));
   await click(p, "Duplicate template");
   assert.ok((await label(p, "Template name").inputValue()).length <= 180);
-  await click(p, "Use template");
+  await click(p, "Save and use");
   await click(p, "+ Add player");
   await fill(p, "Name 1", "M".repeat(2100));
   await fill(p, "Discord user ID 1", "1234567890123456789");

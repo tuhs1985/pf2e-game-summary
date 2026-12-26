@@ -4,6 +4,71 @@
   align-items: center;
   margin: 16px 0 12px;
 }
+.reorder-row {
+  position: relative;
+}
+.reorder-list > .reorder-row + .reorder-row {
+  margin-top: 8px;
+}
+.reorder-row.dragging {
+  outline: 2px solid var(--accent);
+  opacity: 0.7;
+}
+.reorder-row.insert-before::before,
+.reorder-row.insert-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #63aaff;
+  z-index: 3;
+  pointer-events: none;
+}
+.reorder-row.insert-before::before {
+  top: -5px;
+}
+.reorder-row.insert-after::after {
+  bottom: -5px;
+}
+.drag-grip {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  flex: 0 0 28px;
+  padding: 2px;
+}
+.drag-grip:active {
+  cursor: grabbing;
+}
+.design-actions {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--card);
+  padding-block: 8px;
+}
+.design-actions button {
+  min-height: 28px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 829px) {
+  .design-actions button,
+  .drag-grip {
+    min-height: 34px;
+  }
+  .drag-grip {
+    flex-basis: 34px;
+  }
+}
 .app-title h1 {
   grid-column: 2;
   margin: 0;

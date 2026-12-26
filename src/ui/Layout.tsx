@@ -1,8 +1,21 @@
 import { useState } from "react";
-import { fieldsOf, blockSchema, type Template, type Block } from "../core/model.ts";
+import {
+  fieldsOf,
+  blockSchema,
+  type Template,
+  type Block,
+} from "../core/model.ts";
 import { effectiveLayout } from "../core/references.ts";
 import { DialogButton, Modal, Remove } from "./Controls.tsx";
-import { Footer, Order, Select, TextBox, Check, reordered } from "./EditorControls.tsx";
+import {
+  Footer,
+  Order,
+  Select,
+  TextBox,
+  Check,
+  reordered,
+} from "./EditorControls.tsx";
+import { Grip, ReorderList, ReorderRow } from "./Reorder.tsx";
 
 const kinds = {
   field: "Field",
@@ -21,7 +34,13 @@ const separators = new Map([
   [" — ", "Dash (—)"],
 ]);
 
-function Separator({ value, change }: { value: string; change: (s: string) => void }) {
+function Separator({
+  value,
+  change,
+}: {
+  value: string;
+  change: (s: string) => void;
+}) {
   const [custom, setCustom] = useState(!separators.has(value));
   return (
     <>
@@ -73,7 +92,12 @@ export function Layout({ t, commit }: Props) {
     if (b.kind === "text") return !/[\r\n]/.test(b.text.trim());
     if (b.kind === "total") return true;
     const f = fields.find((field) => field.id === b.source);
-    return b.kind === "field" && f && !f.title && !["title", "quote", "code"].includes(f.style);
+    return (
+      b.kind === "field" &&
+      f &&
+      !f.title &&
+      !["title", "quote", "code"].includes(f.style)
+    );
   }
   function previous(b: Block) {
     const index = blocks.findIndex((block) => block.id === b.id);
@@ -86,9 +110,15 @@ export function Layout({ t, commit }: Props) {
   const prior = selected && previous(selected);
   function title(b: Block) {
     const name = fields.find((f) => f.id === b.source)?.label;
-    return name ? (b.kind === "total" ? name + " total" : name) : b.text || kinds[b.kind];
+    return name
+      ? b.kind === "total"
+        ? name + " total"
+        : name
+      : b.text || kinds[b.kind];
   }
-  const options = fields.filter((f) => selected?.kind !== "total" || f.kind === "calculated");
+  const options = fields.filter(
+    (f) => selected?.kind !== "total" || f.kind === "calculated",
+  );
   return (
     <>
       <div className="bar">
@@ -104,10 +134,21 @@ export function Layout({ t, commit }: Props) {
           ? "Edit a block to change its spacing. Reset restores the form’s original spacing."
           : "Select No blank line to start a field directly below the previous one. Customize order to join fields on one line."}
       </small>
-      <div>
+      <ReorderList
+        label="Message blocks"
+        ids={blocks.map((b) => b.id)}
+        move={(from, to) => {
+          if (custom) save(reordered(blocks, from, to));
+        }}
+      >
         {blocks.map((b, i) => (
-          <div className="line" key={b.id}>
-            <DialogButton className="name grow" disabled={!custom} onClick={() => select(b)}>
+          <ReorderRow className="line" key={b.id} id={b.id} index={i}>
+            {custom && <Grip name={title(b)} />}
+            <DialogButton
+              className="name grow"
+              disabled={!custom}
+              onClick={() => select(b)}
+            >
               {title(b)}
             </DialogButton>
             {!custom && i > 0 && (
@@ -123,7 +164,9 @@ export function Layout({ t, commit }: Props) {
             )}
             {custom && (
               <small>
-                {b.joinBefore !== undefined && canJoin(b) ? "Same line" : kinds[b.kind]}
+                {b.joinBefore !== undefined && canJoin(b)
+                  ? "Same line"
+                  : kinds[b.kind]}
               </small>
             )}
             {custom && (
@@ -141,10 +184,13 @@ export function Layout({ t, commit }: Props) {
                 />
               </>
             )}
-          </div>
+          </ReorderRow>
         ))}
-      </div>
-      <DialogButton className="wide" onClick={() => select(blockSchema.parse({ kind: "text" }))}>
+      </ReorderList>
+      <DialogButton
+        className="wide"
+        onClick={() => select(blockSchema.parse({ kind: "text" }))}
+      >
         + Add block
       </DialogButton>
       {selected && (
@@ -164,7 +210,13 @@ export function Layout({ t, commit }: Props) {
               label="Block type"
               value={selected.kind}
               onChange={(kind) =>
-                select({ ...selected, kind, text: "", source: "", joinBefore: undefined })
+                select({
+                  ...selected,
+                  kind,
+                  text: "",
+                  source: "",
+                  joinBefore: undefined,
+                })
               }
             >
               {Object.entries(kinds).map(([k, v]) => (
@@ -173,7 +225,8 @@ export function Layout({ t, commit }: Props) {
                   value={k}
                   disabled={
                     (k === "field" && !fields.length) ||
-                    (k === "total" && !fields.some((f) => f.kind === "calculated"))
+                    (k === "total" &&
+                      !fields.some((f) => f.kind === "calculated"))
                   }
                 >
                   {v}
@@ -186,7 +239,9 @@ export function Layout({ t, commit }: Props) {
                 <select
                   required
                   value={selected.source}
-                  onChange={(e) => select({ ...selected, source: e.target.value })}
+                  onChange={(e) =>
+                    select({ ...selected, source: e.target.value })
+                  }
                 >
                   <option value="">Choose…</option>
                   {options.map((f) => (
@@ -220,7 +275,9 @@ export function Layout({ t, commit }: Props) {
                   <Check
                     label="Same line as previous block"
                     checked={selected.joinBefore !== undefined}
-                    onChange={(on) => select({ ...selected, joinBefore: on ? " " : undefined })}
+                    onChange={(on) =>
+                      select({ ...selected, joinBefore: on ? " " : undefined })
+                    }
                   />
                 )}
                 {selected.joinBefore !== undefined && canJoin(selected) ? (

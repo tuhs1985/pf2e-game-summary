@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Website 2.3.0
+
+- **Feature** Reorder Designer sections, fields, message blocks and custom list columns with drag grips, with arrows and Undo available.
+- **Fix** Keep Designer save actions available on long forms, clarify Save and use, and preserve edits after storage failures.
+
 ### Website 2.2.3
 
 - **Fix** Give updated icons new filenames so browsers can detect artwork changes for installed apps.

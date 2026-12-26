@@ -15,3 +15,5 @@ Preserve prior releases. Starting at 2.5.0, only X.5.0 and X.0.0 releases may pu
 ## Interface work
 
 Read the [shared TUHSRPG UI guide](docs/TUHSRPG-UI.md) and the relevant [OpenSpec requirements](openspec/specs/). Preserve the Game Summary exceptions in the guide. Check responsive changes against the navigation and portal tests in `tests/browser/`.
+
+Follow the [shared TUHSRPG Designer conventions](docs/TUHSRPG-DESIGNER.md) when changing Designer interfaces.

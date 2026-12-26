@@ -29,7 +29,7 @@ Save [GGS.template.json](examples/GGS.template.json), choose **Files → Import 
 
 - **Game Information** contains Game name, Players, Queue reminder and the required Event summary. Without a game name the title is **Game Summary**. Queue reminder and Favor open only when needed.
 - Each player needs a name and the digits from Discord’s **Copy User ID**. The app keeps the digits as text. For example, `1234567890123456789` and Liora produce `<@1234567890123456789> as *Liora*`. Display names and pasted mention markup fail validation. Use a **Custom list** for a names-only game.
-- To print players together, choose **Designer → Edit Players → Message formatting → List format → Inline (comma-separated)**. Choose **Save**, then **Use template**. Each Discord mention stays beside its character name. The same option works for names-only lists in Simple Recap.
+- To print players together, choose **Designer → Edit Players → Message formatting → List format → Inline (comma-separated)**. Choose **Save**, then **Save and use**. Each Discord mention stays beside its character name. The same option works for names-only lists in Simple Recap.
 - **Rewards** includes Favor, Ribbons, XP and Loot. The GGS template includes 23 ribbon choices in Quest, Planar, Guild and Event. Guild prompts for a name such as Artisan. The quantity starts at one and must be a positive whole number.
 - Add a bonus under its encounter. An 80 XP encounter, its 20 XP bonus and a second 120 XP encounter total 220 XP. Removing the first encounter also removes the bonus and leaves 120 XP.
 - The [minimal and full V1 fixtures](../tests/v1.json) preserve line breaks, ribbon codes, reminder, signed bonuses, totals and named links. V2 also prints a loot statement by itself, including after the last item is removed. V1 needed an item.
@@ -37,7 +37,9 @@ Save [GGS.template.json](examples/GGS.template.json), choose **Files → Import 
 
 ## Make a template
 
-Open **Designer**. A starter is protected and edits save as a new copy. **Duplicate template** makes an independent copy of any template. **Save template** keeps you in Designer. **Use template** saves your changes and opens Session. Each revision starts with its configured defaults. Older drafts keep their own version under **Drafts**.
+Open **Designer**. A starter is protected and edits save as a new copy. **Duplicate template** makes an independent copy of any template. **Save template** keeps you in Designer. **Save and use** saves your changes and opens Session. Each revision starts with its configured defaults. Older drafts keep their own version under **Drafts**.
+
+Drag the six-dot grip to reorder sections, fields, custom message blocks and custom list columns. The blue line marks the proposed position. Release within the same list to apply it, or press Escape to cancel. Up/down arrows remain available. Undo reverses a completed move. Save actions stay available while scrolling long layouts. If saving fails, Designer keeps your edits for retry.
 
 - Use **+ Add section**, **+ Add field** and **Edit**. The arrows move sections or fields. The duplicate button copies a section or field. Use **Section** in a field’s settings to move it between sections. **Undo** steps back through unsaved edits.
 - Dropdowns start with their first choice in new sessions and new custom list rows. Set **Default value** to use a specific choice even if you reorder the list. You can clear the selection in a session.
@@ -59,7 +61,7 @@ Open **Designer**. A starter is protected and edits save as a new copy. **Duplic
 1. Choose **Simple Recap**, open **Designer**, press **Duplicate template**, and change **Template name** to Friday Mystery.
 2. Edit Players. Set **Field label** to Investigators and **Add button text** to Add investigator. Save.
 3. Choose **+ Add field** and set **Field type** to **Custom list**. Name it Clues and set **Add button text** to Add clue. Change column 1 to Clue and keep it required. Choose **+ Add column**, name it Location and leave it optional. Keep the default separator. Enable **Child entries** for optional details. Under **Message formatting**, choose **Bullets** for the list format. Save.
-4. Add a **Paragraph** named GM notes. Check **Private**, then save. Press **Use template**.
+4. Add a **Paragraph** named GM notes. Check **Private**, then save. Press **Save and use**.
 5. Enter The Empty Ferry as the title and add Ellis as an investigator. Add Brass key with location Pier 4 and a detail Under the bench. Add Torn ticket with no location. Enter a private note. Generate the summary.
 
 The Clues section should read as follows. The second clue has no trailing separator, and the note stays off the clipboard.
@@ -78,7 +80,7 @@ The Clues section should read as follows. The second clue has no trailing separa
 1. Add a **Custom list** called Crew and set **Add button text** to Add crew. Keep its required Name column.
 2. Add two **Number** fields called Recovered and Expenses.
 3. Add a **Calculation** called Per person. Select Recovered as the first source. **+ Add step** and choose **Subtract** with Expenses. **+ Add step** again and choose **Divide by** with Crew and **Count entries**. Set the unit to credits and save.
-4. In **Try form**, enter 100 recovered, 10 expenses and three named crew members. The result is 30 credits each. Removing one person changes it to 45. An empty crew gives a correction message. **Use template** opens a fresh session without the test crew.
+4. In **Try form**, enter 100 recovered, 10 expenses and three named crew members. The result is 30 credits each. Removing one person changes it to 45. An empty crew gives a correction message. **Save and use** opens a fresh session without the test crew.
 
 ### Other rewards
 
