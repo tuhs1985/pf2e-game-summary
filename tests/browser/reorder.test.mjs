@@ -300,13 +300,13 @@ for (const width of [375, 930]) {
       await p.locator(".results-pane").evaluate((el) => el.scrollTop),
       before.preview,
     );
+    await p.keyboard.press("Escape");
+    await p.mouse.up();
     const box = await button(p, "Save and use").boundingBox();
     assert(
       box.y >= 0 && box.y + box.height <= 875,
-      "Save actions remain visible",
+      "Save actions remain visible after dragging",
     );
-    await p.keyboard.press("Escape");
-    await p.mouse.up();
     assert.deepEqual(await order(list), original);
     assert.equal(await button(p, "Undo").isDisabled(), true);
   });
@@ -388,6 +388,27 @@ test("section grips, pen dragging and lost capture preserve list boundaries", as
     "Cannot drop a field into another list",
   );
 });
+
+for (const width of [375, 930]) {
+  test("Designer save pair is compact and anchored at the bottom at " + width, async t => {
+    const p = await screen(t, width);
+    await importGgs(p);
+    await click(p, "Designer");
+    const footer = p.locator(".design-actions");
+    assert.equal(await footer.evaluate(el => el === el.parentElement.lastElementChild), true);
+    const save = await button(p, "Save template").boundingBox();
+    const use = await button(p, "Save and use").boundingBox();
+    assert.equal(save.height, use.height);
+    assert(save.height <= 36);
+    assert(Math.abs(save.width - use.width) < 1);
+    assert.equal(save.y, use.y);
+    assert(save.y >= 0 && use.y + use.height <= 875);
+    await click(p, "Message layout");
+    const after = await button(p, "Save and use").boundingBox();
+    assert(after.y >= 0 && after.y + after.height <= 875);
+    await fits(p);
+  });
+}
 
 test("Save template preserves Message layout and sample values", async (t) => {
   const p = await screen(t, 930);

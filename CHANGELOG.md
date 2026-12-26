@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Website 2.3.1
+
+- **Fix** Place the Designer save buttons together at the bottom and give them matching compact dimensions.
+
 ### Website 2.3.0
 
 - **Feature** Reorder Designer sections, fields, message blocks and custom list columns with drag grips, with arrows and Undo available.

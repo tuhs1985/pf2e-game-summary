@@ -8,7 +8,7 @@ Use a local reusable pointer component with list and row contexts. The grip capt
 
 Use the same component for sections, fields, message blocks and custom list columns. Column moves stay inside the existing field dialog draft and commit with that dialog.
 
-Place Undo and the save pair in a sticky toolbar. Await storage before leaving Designer or clearing edits. Save template retains the selected Designer view and sample state. Game Summary has no temporary-layout action.
+Keep Undo near the heading and place the save pair in a sticky footer at the bottom of the editor. Use matching compact dimensions for Save template and Save and use. Await storage before leaving Designer or clearing edits. Save template retains the selected Designer view and sample state. Game Summary has no temporary-layout action.
 
 ## Risks
 
