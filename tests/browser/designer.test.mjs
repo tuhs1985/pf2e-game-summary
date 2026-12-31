@@ -293,8 +293,9 @@ test("spacing belongs to Message layout and respects custom order, undo and rese
   assert.equal(await label(d, "Same line as previous block").count(), 0);
   await click(d, "Cancel");
   await click(p, "Recap");
-  await label(d, "No blank line before this block").uncheck();
-  await save(p);
+  await d.getByText("Line formatting").click();
+  await label(d, "Blank line before").check();
+  await click(d,"Apply");
   assert.equal(await preview(), spaced);
   await click(p, "Reset to form order");
   assert.equal(await preview(), compact);
@@ -309,17 +310,18 @@ test("phone message layout saves preset and custom separators", async (t) => {
   await click(p, "Message layout");
   await click(p, "Customize order");
   const d = dialog(p);
+  await click(p,"Recap");
   for (const [value, separator] of [
     ["Forest", "Pipe (|)"],
     ["Camp", "Custom"],
   ]) {
-    await click(p, "+ Add block");
+    await click(d, "+ Text");
     await fill(d, "Text", value);
-    await label(d, "Same line as previous block").check();
+    await d.getByText("Formatting",{exact:true}).click();
     await choose(d, "Separator", separator);
     if (separator === "Custom") await fill(d, "Custom separator", " :: ");
-    await save(p);
   }
+  await click(d,"Apply");
   await click(p, "Save and use");
   await p.getByText("Saved on this device", { exact: true }).waitFor();
   await p.reload();
@@ -338,10 +340,10 @@ test("custom message order and sample edits stay separate from session answers",
   await click(p, "Customize order");
   await click(p, "Move Recap up");
   await click(p, "Move Recap up");
-  await click(p, "+ Add block");
-  await choose(dialog(p), "Block type", "Text");
+  await click(p,"+ Add line");
+  await click(dialog(p),"+ Text");
   await fill(dialog(p), "Text", "Thank you");
-  await save(p);
+  await click(dialog(p),"Apply");
   await click(p, "Try form");
   await fill(p, "Recap", "Sample only");
   await click(p, "Message");

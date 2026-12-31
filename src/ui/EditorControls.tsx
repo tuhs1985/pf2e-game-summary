@@ -16,7 +16,13 @@ export function TextBox({
   lines?: boolean;
   limit?: number;
 }) {
-  const attrs = { "aria-label": label, placeholder: hint, value, maxLength: limit, required };
+  const attrs = {
+    "aria-label": label,
+    placeholder: hint,
+    value,
+    maxLength: limit,
+    required,
+  };
   return (
     <label>
       {label}
@@ -108,11 +114,13 @@ export function Footer({
   cancel,
   children,
   submit = "Save",
+  disabled = false,
   error,
 }: {
   cancel: () => void;
   children?: ReactNode;
   submit?: string;
+  disabled?: boolean;
   error?: string;
 }) {
   return (
@@ -128,7 +136,7 @@ export function Footer({
           <button type="button" onClick={cancel}>
             Cancel
           </button>
-          <button type="submit" className="accept">
+          <button type="submit" disabled={disabled} className="accept">
             {submit}
           </button>
         </nav>
