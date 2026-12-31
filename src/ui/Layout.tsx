@@ -2,123 +2,78 @@ import { useState } from "react";
 import {
   fieldsOf,
   blockSchema,
+  uid,
   type Template,
   type Block,
+  type Answers,
 } from "../core/model.ts";
-import { effectiveLayout } from "../core/references.ts";
+import { messageRows, isPart } from "../core/lines.ts";
 import { DialogButton, Modal, Remove } from "./Controls.tsx";
 import {
   Footer,
   Order,
   Select,
   TextBox,
-  Check,
   reordered,
 } from "./EditorControls.tsx";
 import { Grip, ReorderList, ReorderRow } from "./Reorder.tsx";
+import { LineEditor } from "./LineEditor.tsx";
 
-const kinds = {
-  field: "Field",
+const special = {
   heading: "Heading",
-  text: "Text",
+  text: "Multiline text",
   break: "Blank line",
   divider: "Divider",
-  total: "List total",
   code: "Code block",
 };
-const separators = new Map([
-  [" ", "Space"],
-  [", ", "Comma (,)"],
-  [" | ", "Pipe (|)"],
-  [" / ", "Slash (/)"],
-  [" — ", "Dash (—)"],
-]);
-
-function Separator({
-  value,
-  change,
-}: {
-  value: string;
-  change: (s: string) => void;
-}) {
-  const [custom, setCustom] = useState(!separators.has(value));
-  return (
-    <>
-      <Select
-        label="Separator"
-        value={custom ? "" : value}
-        onChange={(s) => {
-          setCustom(!s);
-          change(s);
-        }}
-      >
-        {[...separators].map(([s, label]) => (
-          <option key={s} value={s}>
-            {label}
-          </option>
-        ))}
-        <option value="">Custom</option>
-      </Select>
-      {custom && (
-        <TextBox
-          label="Custom separator"
-          hint="Include any spaces"
-          value={value}
-          limit={40}
-          onChange={change}
-        />
-      )}
-    </>
-  );
-}
-type Props = { t: Template; commit: (next: Template) => void };
-export function Layout({ t, commit }: Props) {
-  const blocks = effectiveLayout(t);
-  const [selected, select] = useState<Block>();
-  const fields = fieldsOf(t).filter((f) => !f.private && f.style !== "hidden");
+const kinds = { ...special, field: "Field", total: "List total" };
+type Props = { t: Template; values: Answers; commit: (next: Template) => void };
+export function Layout({ t, values, commit }: Props) {
+  const rows = messageRows(t);
+  const [editing, edit] = useState<number>();
+  const [block, setBlock] = useState<Block>();
   const custom = t.layout !== null;
-  function save(layout: Block[] | null) {
-    commit({ ...t, layout });
-  }
-  function setFormSpacing(id: string, tight: boolean) {
-    const next = structuredClone(t);
-    const field = fieldsOf(next).find((f) => f.id === id);
-    if (field) {
-      field.tight = tight;
-      commit(next);
-    }
-  }
-  function inlineable(b: Block) {
-    if (b.kind === "text") return !/[\r\n]/.test(b.text.trim());
-    if (b.kind === "total") return true;
-    const f = fields.find((field) => field.id === b.source);
-    return (
-      b.kind === "field" &&
-      f &&
-      !f.title &&
-      !["title", "quote", "code"].includes(f.style)
-    );
-  }
-  function previous(b: Block) {
-    const index = blocks.findIndex((block) => block.id === b.id);
-    return blocks[(index < 0 ? blocks.length : index) - 1];
-  }
-  function canJoin(b: Block) {
-    const prior = previous(b);
-    return prior && inlineable(prior) && inlineable(b);
-  }
-  const prior = selected && previous(selected);
-  function title(b: Block) {
-    const name = fields.find((f) => f.id === b.source)?.label;
-    return name
-      ? b.kind === "total"
-        ? name + " total"
-        : name
+  const fields = fieldsOf(t).filter((f) => !f.private && f.style !== "hidden");
+  function name(b: Block) {
+    const field = fields.find((f) => f.id === b.source);
+    return field
+      ? field.label + (b.kind === "total" ? " total" : "")
       : b.text || kinds[b.kind];
   }
-  const options = fields.filter(
-    (f) => selected?.kind !== "total" || f.kind === "calculated",
-  );
+  function save(next: Block[][] | null) {
+    commit({ ...t, layout: next?.flat() ?? null });
+  }
+  function close() {
+    edit(undefined);
+    setBlock(undefined);
+  }
+  function apply(row: Block[]) {
+    const next = rows.slice();
+    next.splice(editing ?? rows.length, 1, row);
+    save(next);
+    close();
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLButtonElement>(
+        '[aria-label="Message blocks"] [data-reorder-row="' +
+          row[0].id +
+          '"] .name',
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function move(i: number, j: number) {
+    if (custom) save(reordered(rows, i, j));
+  }
+  function duplicate(i: number) {
+    const next = rows.slice();
+    next.splice(
+      i + 1,
+      0,
+      rows[i].map((b) => ({ ...b, id: uid() })),
+    );
+    save(next);
+  }
   return (
     <>
       <div className="bar">
@@ -126,175 +81,161 @@ export function Layout({ t, commit }: Props) {
         {custom ? (
           <button onClick={() => save(null)}>Reset to form order</button>
         ) : (
-          <button onClick={() => save(blocks)}>Customize order</button>
+          <button onClick={() => save(rows)}>Customize order</button>
         )}
       </div>
       <small>
         {custom
-          ? "Edit a block to change its spacing. Reset restores the form’s original spacing."
-          : "Select No blank line to start a field directly below the previous one. Customize order to join fields on one line."}
+          ? "Edit a line to combine fields and text. Reset restores form order and spacing."
+          : "Choose Customize order to edit lines. Adding a line also switches to custom order."}
       </small>
       <ReorderList
         label="Message blocks"
-        ids={blocks.map((b) => b.id)}
-        move={(from, to) => {
-          if (custom) save(reordered(blocks, from, to));
-        }}
+        ids={rows.map((r) => r[0].id)}
+        move={move}
       >
-        {blocks.map((b, i) => (
-          <ReorderRow className="line" key={b.id} id={b.id} index={i}>
-            {custom && <Grip name={title(b)} />}
-            <DialogButton
-              className="name grow"
-              disabled={!custom}
-              onClick={() => select(b)}
+        {rows.map((row, i) => {
+          const b = row[0],
+            title = b.line?.label || row.map(name).join(" · ");
+          const regular =
+            isPart(b) && !(b.kind === "text" && /[\r\n]/.test(b.text.trim()));
+          const open = () => {
+            edit(i);
+            if (!regular) setBlock(b);
+          };
+          return (
+            <ReorderRow
+              className="line message-row"
+              key={b.id}
+              id={b.id}
+              index={i}
             >
-              {title(b)}
-            </DialogButton>
-            {!custom && i > 0 && (
-              <label className="check">
+              {custom && <Grip name={title} />}
+              {custom && regular && (
                 <input
                   type="checkbox"
-                  aria-label={"No blank line before " + title(b)}
-                  checked={b.tight}
-                  onChange={(e) => setFormSpacing(b.source, e.target.checked)}
+                  aria-label={"Show " + title}
+                  checked={!b.hidden}
+                  onChange={(e) => {
+                    const next = rows.slice();
+                    next[i] = [
+                      { ...b, hidden: e.target.checked ? undefined : true },
+                      ...row.slice(1),
+                    ];
+                    save(next);
+                  }}
                 />
-                No blank line
-              </label>
-            )}
-            {custom && (
-              <small>
-                {b.joinBefore !== undefined && canJoin(b)
-                  ? "Same line"
-                  : kinds[b.kind]}
-              </small>
-            )}
-            {custom && (
-              <>
-                <DialogButton onClick={() => select(b)}>Edit</DialogButton>
-                <Order
-                  name={title(b)}
-                  index={i}
-                  length={blocks.length}
-                  move={(dest) => save(reordered(blocks, i, dest))}
-                />
-                <Remove
-                  label={title(b)}
-                  onClick={() => save(blocks.filter((x) => x.id !== b.id))}
-                />
-              </>
-            )}
-          </ReorderRow>
-        ))}
+              )}
+              <DialogButton
+                className="name grow"
+                disabled={!custom}
+                onClick={open}
+              >
+                {title}
+              </DialogButton>
+              {!custom && i > 0 && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    aria-label={"No blank line before " + title}
+                    checked={b.tight}
+                    onChange={(e) => {
+                      const next = structuredClone(t);
+                      fieldsOf(next).find((f) => f.id === b.source)!.tight =
+                        e.target.checked;
+                      commit(next);
+                    }}
+                  />
+                  No blank line
+                </label>
+              )}
+              {custom && (
+                <>
+                  <small>
+                    {row.length > 1
+                      ? row.length + " parts"
+                      : b.kind === "text"
+                        ? "Text"
+                        : kinds[b.kind]}
+                  </small>
+                  <DialogButton onClick={open}>Edit</DialogButton>
+                  <button
+                    type="button"
+                    aria-label={"Duplicate " + title}
+                    title="Duplicate"
+                    onClick={() => duplicate(i)}
+                  >
+                    ⧉
+                  </button>
+                  <Order
+                    name={title}
+                    index={i}
+                    length={rows.length}
+                    move={(j) => move(i, j)}
+                  />
+                  <Remove
+                    label={title}
+                    onClick={() => save(rows.filter((_, index) => index !== i))}
+                  />
+                </>
+              )}
+            </ReorderRow>
+          );
+        })}
       </ReorderList>
-      <DialogButton
-        className="wide"
-        onClick={() => select(blockSchema.parse({ kind: "text" }))}
-      >
-        + Add block
-      </DialogButton>
-      {selected && (
-        <Modal title="Message block" onClose={() => select(undefined)}>
+      <div className="row line-add">
+        <DialogButton onClick={() => edit(rows.length)}>
+          + Add line
+        </DialogButton>
+        <DialogButton
+          onClick={() => setBlock(blockSchema.parse({ kind: "heading" }))}
+        >
+          + Add special block
+        </DialogButton>
+      </div>
+      {editing !== undefined && !block && (
+        <LineEditor
+          t={t}
+          values={values}
+          original={rows[editing] ?? []}
+          close={close}
+          apply={apply}
+        />
+      )}
+      {block && (
+        <Modal title="Special block" onClose={close}>
           <form
             className="stack"
             onSubmit={(e) => {
               e.preventDefault();
-              const updated = blocks.some((b) => b.id === selected.id)
-                ? blocks.map((b) => (b.id === selected.id ? selected : b))
-                : [...blocks, selected];
-              save(updated);
-              select(undefined);
+              apply([block]);
             }}
           >
             <Select
               label="Block type"
-              value={selected.kind}
-              onChange={(kind) =>
-                select({
-                  ...selected,
-                  kind,
-                  text: "",
-                  source: "",
-                  joinBefore: undefined,
-                })
-              }
-            >
-              {Object.entries(kinds).map(([k, v]) => (
-                <option
-                  key={k}
-                  value={k}
-                  disabled={
-                    (k === "field" && !fields.length) ||
-                    (k === "total" &&
-                      !fields.some((f) => f.kind === "calculated"))
-                  }
-                >
-                  {v}
-                </option>
-              ))}
-            </Select>
-            {["field", "total"].includes(selected.kind) ? (
-              <label>
-                Insert field
-                <select
-                  required
-                  value={selected.source}
-                  onChange={(e) =>
-                    select({ ...selected, source: e.target.value })
-                  }
-                >
-                  <option value="">Choose…</option>
-                  {options.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              ["heading", "text", "code"].includes(selected.kind) && (
-                <TextBox
-                  label="Text"
-                  value={selected.text}
-                  required
-                  lines
-                  limit={2000}
-                  onChange={(text) => select({ ...selected, text })}
-                />
-              )
+              items={special}
+              value={block.kind}
+              onChange={(kind) => setBlock({ ...block, kind })}
+            />
+            {["heading", "text", "code"].includes(block.kind) && (
+              <TextBox
+                label="Text"
+                value={block.text}
+                required
+                lines
+                limit={2000}
+                onChange={(text) => setBlock({ ...block, text })}
+              />
             )}
-            {["text", "field", "total"].includes(selected.kind) && (
-              <>
-                <Select
-                  label="Emphasis"
-                  value={selected.emphasis}
-                  items={{ none: "None", bold: "Bold", italic: "Italic" }}
-                  onChange={(emphasis) => select({ ...selected, emphasis })}
-                />
-                {canJoin(selected) && (
-                  <Check
-                    label="Same line as previous block"
-                    checked={selected.joinBefore !== undefined}
-                    onChange={(on) =>
-                      select({ ...selected, joinBefore: on ? " " : undefined })
-                    }
-                  />
-                )}
-                {selected.joinBefore !== undefined && canJoin(selected) ? (
-                  <Separator
-                    value={selected.joinBefore}
-                    change={(joinBefore) => select({ ...selected, joinBefore })}
-                  />
-                ) : prior && prior.kind !== "break" ? (
-                  <Check
-                    label="No blank line before this block"
-                    checked={selected.tight}
-                    onChange={(tight) => select({ ...selected, tight })}
-                  />
-                ) : null}
-              </>
+            {block.kind === "text" && (
+              <Select
+                label="Emphasis"
+                value={block.emphasis}
+                items={{ none: "None", bold: "Bold", italic: "Italic" }}
+                onChange={(emphasis) => setBlock({ ...block, emphasis })}
+              />
             )}
-            <Footer cancel={() => select(undefined)} />
+            <Footer cancel={close} submit="Apply" />
           </form>
         </Modal>
       )}

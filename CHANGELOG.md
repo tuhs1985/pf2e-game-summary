@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 2.5.0
+
+- **Feature** Compose a message line from fields and text, preview missing values, and reorder or format its parts together.
+- **Feature** Start a named, empty template from Designer without replacing the active session.
+
 ### Website 2.3.1
 
 - **Fix** Place the Designer save buttons together at the bottom and give them matching compact dimensions.

@@ -1,5 +1,5 @@
 import { evaluate, subtotal, sumRows, validId, validUrl } from "./evaluate.ts";
-import { effectiveLayout } from "./references.ts";
+import { messageRows } from "./lines.ts";
 import {
   fieldsOf,
   isList,
@@ -104,7 +104,7 @@ export function message(
     }
   }
 
-  function fieldText(f: Field, onlyTotal: boolean) {
+  function fieldText(f: Field, onlyTotal: boolean, replaceLabel: boolean, display?: string) {
     const a = active[f.id];
     if (!a || f.private || f.style === "hidden") return "";
     const label = literal(f.printLabel || f.label);
@@ -117,6 +117,7 @@ export function message(
           : f.showEmpty
             ? literal(f.emptyText ?? "")
             : "";
+        if (replaceLabel) return amount;
         return amount ? label + " — " + amount : f.showEmpty ? label : "";
       }
       const lines = a.rows
@@ -166,6 +167,11 @@ export function message(
       discord && f.diff && isList(f.kind)
         ? [before, value, after].filter(Boolean).join("\n")
         : before + value + after;
+    if (
+      (display === "bold" && (f.style === "bold" || f.style === "title")) ||
+      (display === "italic" && f.style === "italic")
+    )
+      return value;
     switch (f.style) {
       case "title":
         return bold(value);
@@ -179,6 +185,7 @@ export function message(
       case "code":
         return code(value);
       default:
+        if (replaceLabel) return value;
         return tagged(f, label) + (isList(f.kind) ? (f.diff ? "\n\n" : "\n") : " — ") + value;
     }
   }
@@ -194,60 +201,124 @@ export function message(
     pendingBreak = false;
   }
   let canJoin = false;
-  for (const b of effectiveLayout(t)) {
-    // An empty first field still starts a new row. Empty middle fields are skipped.
-    const joinable = b.kind === "field" || b.kind === "total" || b.kind === "text";
-    if (!joinable || b.joinBefore === undefined) canJoin = false;
-    if (b.kind === "break") {
-      pendingBreak = true;
+
+  for (const row of messageRows(t)) {
+    const first = row[0],
+      line = first.line;
+    function caption(label?: string) {
+      if (!label?.trim()) return "";
+      const text = literal(label) + ":";
+      return (line?.display === "bold" ? text : bold(text)) + " ";
+    }
+    if (first.hidden) {
+      canJoin = false;
       continue;
     }
-    if (b.kind === "divider") {
-      if ((result || pending.length) && !pending.includes("---")) pending.push("---");
-      continue;
+    let body = "",
+      present = 0,
+      count = 0;
+    for (const b of row) {
+      // An empty first field still starts a new row. Empty middle fields are skipped.
+      const joinable = b.kind === "field" || b.kind === "total" || b.kind === "text";
+      if (!joinable || b.joinBefore === undefined) canJoin = false;
+      if (b.kind === "break") {
+        pendingBreak = true;
+        continue;
+      }
+      if (b.kind === "divider") {
+        if ((result || pending.length) && !pending.includes("---")) pending.push("---");
+        continue;
+      }
+      if (b.kind === "heading") {
+        if (b.text.trim())
+          pending = [...pending.filter((p) => p === "---" && !!result), title(literal(b.text))];
+        continue;
+      }
+      const fieldBlock = b.kind === "field" || b.kind === "total";
+      referencesFields ||= fieldBlock;
+      if (fieldBlock) count++;
+      const f = fields.get(b.source);
+      let value = fieldBlock
+        ? f
+          ? fieldText(f, b.kind === "total", b.partLabel !== undefined, line?.display)
+          : ""
+        : b.kind === "code"
+          ? code(b.text.trim())
+          : escape(b.text.trim());
+      if (!value) continue;
+      if (fieldBlock) present++;
+      if (!line) hasValues ||= fieldBlock;
+      const before = escape(b.before ?? ""),
+        after = escape(b.after ?? "");
+      if (before || after || b.partLabel) {
+        const prefix = caption(b.partLabel) + before;
+        value = discord && value.startsWith(fence)
+          ? [prefix.trimEnd(), value, after].filter(Boolean).join("\n")
+          : prefix + value + after;
+      }
+      const emphasize =
+        b.emphasis === "bold" && line?.display !== "bold"
+          ? bold
+          : b.emphasis === "italic" && line?.display !== "italic"
+            ? italic
+            : (s: string) => s;
+      if (discord && fieldBlock && f?.kind === "paragraph" && f.style === "quote") {
+        // Prefix each line separately so later fields stay outside the quote.
+        value = value
+          .split(/\r\n?|\n/)
+          .map((line) => "> " + emphasize(line))
+          .join("\n");
+      } else value = emphasize(value);
+      const isTitle =
+        b.kind === "field" &&
+        f &&
+        (f.style === "title" || (f.title && f.style !== "quote" && f.style !== "code"));
+      if (discord && isTitle) value = "# " + value;
+
+      const singleLine =
+        joinable &&
+        !isTitle &&
+        !/[\r\n]/.test(value) &&
+        !(fieldBlock && f && ["quote", "code"].includes(f.style));
+      if (line) {
+        if (body)
+          body += singleLine && canJoin ? neutral(b.joinBefore ?? " ") : b.tight ? "\n" : "\n\n";
+        body += value;
+      } else {
+        for (const prefix of pending) append(prefix, false);
+        pending = [];
+        if (singleLine && canJoin && b.joinBefore !== undefined) {
+          result += neutral(b.joinBefore) + value;
+        } else append(value, b.tight);
+      }
+      canJoin = singleLine;
     }
-    if (b.kind === "heading") {
-      if (b.text.trim())
-        pending = [...pending.filter((p) => p === "---" && !!result), title(literal(b.text))];
+    if (!line) continue;
+    canJoin = false;
+    if (!body || (line.when === "all" && present < count) || (line.when === "any" && !present))
       continue;
-    }
-    const fieldBlock = b.kind === "field" || b.kind === "total";
-    referencesFields ||= fieldBlock;
-    const f = fields.get(b.source);
-    let value = fieldBlock
-      ? f
-        ? fieldText(f, b.kind === "total")
-        : ""
-      : b.kind === "code"
-        ? code(b.text.trim())
-        : escape(b.text.trim());
-    if (!value) continue;
-    hasValues ||= fieldBlock;
-    const emphasize =
-      b.emphasis === "bold" ? bold : b.emphasis === "italic" ? italic : (s: string) => s;
-    if (discord && fieldBlock && f?.kind === "paragraph" && f.style === "quote") {
-      // Prefix each line separately so later fields stay outside the quote.
-      value = value
-        .split(/\r\n?|\n/)
-        .map((line) => "> " + emphasize(line))
-        .join("\n");
-    } else value = emphasize(value);
-    const isTitle =
-      b.kind === "field" &&
-      f &&
-      (f.style === "title" || (f.title && f.style !== "quote" && f.style !== "code"));
-    if (discord && isTitle) value = "# " + value;
+    // Explicitly composed literal text survives even if all optional fields drop out.
+    hasValues = true;
     for (const prefix of pending) append(prefix, false);
     pending = [];
-    const singleLine =
-      joinable &&
-      !isTitle &&
-      !/[\r\n]/.test(value) &&
-      !(fieldBlock && f && ["quote", "code"].includes(f.style));
-    if (singleLine && canJoin && b.joinBefore !== undefined) {
-      result += neutral(b.joinBefore) + value;
-    } else append(value, b.tight);
-    canJoin = singleLine;
+    // Prefixes must start the physical line, even when a caption is added.
+    const heading = discord && body.startsWith("# ");
+    const quote = discord && body.startsWith("> ");
+    if (heading) body = body.slice(2);
+    if (quote) body = body.replace(/^> /gm, "");
+    const label = caption(line.label);
+    body =
+      discord && label && body.startsWith(fence) ? label.trimEnd() + "\n" + body : label + body;
+    if (discord) {
+      if (!body.includes(fence)) {
+        if (line.display === "bold") body = bold(body);
+        if (line.display === "italic") body = italic(body);
+      }
+      if (line.display === "heading" || (heading && line.display !== "quote")) body = "# " + body;
+      if (line.display === "quote" || (quote && line.display !== "heading"))
+        body = body.replace(/^/gm, "> ");
+    }
+    append(body, first.tight);
   }
   return referencesFields && !hasValues ? "" : result;
 }

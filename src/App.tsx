@@ -97,13 +97,13 @@ function Workspace({ storage }: { storage: Storage | null }) {
     designMode(next);
     window.scrollTo(0, 0);
   }
-  function choose(id: string) {
+  function choose(id: string, name = "Untitled template") {
     if (!discard()) return;
     const create = id === "blank";
     window.scrollTo(0, 0);
     setDirty(create);
     if (create) {
-      setBlank(makeTemplate("Untitled template"));
+      setBlank(makeTemplate(name));
       designMode(true);
     } else {
       setBlank(undefined);
@@ -214,6 +214,7 @@ function Workspace({ storage }: { storage: Storage | null }) {
           saveStatus={saveStatus}
           key={template.id}
           template={template}
+          onNew={(name) => choose("blank", name)}
           isNew={!!blank}
           nameUsed={(t) => nameUsed(library, t)}
           onDirty={setDirty}

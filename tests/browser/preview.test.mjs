@@ -125,11 +125,10 @@ test("private notes, derived amounts and conditions cannot be selected, previewe
   await click(p, "Markdown");
   assert.equal(await p.locator("pre").innerText(), "Example");
   await click(p, "Message layout");
-  await click(p, "+ Add block");
+  await click(p, "+ Add line");
   const d = p.getByRole("dialog");
-  await label(d, "Block type").selectOption({ label: "Field" });
-  assert.deepEqual(await d.getByLabel("Insert field").locator("option").allTextContents(), [
-    "Choose…",
+  assert.deepEqual(await label(d,"Field").locator("option").allTextContents(), [
+    "Choose field",
     "Status",
   ]);
   await click(d, "Cancel");

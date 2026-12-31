@@ -169,7 +169,29 @@ export const sectionSchema = z.strictObject({
   fields: z.array(fieldSchema).max(150).default([]),
 });
 export type Section = z.infer<typeof sectionSchema>;
+const decoration = z
+  .string()
+  .max(180)
+  .regex(/^[^\r\n]*$/)
+  .optional();
 export const blockSchema = z.strictObject({
+  // Only the first block owns line formatting. Absent on legacy layouts.
+  line: z
+    .strictObject({
+      label: decoration,
+      display: z.enum(["normal", "bold", "italic", "heading", "quote"]).optional(),
+      when: z.enum(["always", "any", "all"]).optional(),
+    })
+    .optional(),
+  hidden: z.boolean().optional(),
+  partLabel: decoration,
+  before: decoration,
+  after: decoration,
+  leadingSeparator: z
+    .string()
+    .max(40)
+    .regex(/^[^\r\n]*$/)
+    .optional(),
   id: freshId,
   joinBefore: z
     .string()
@@ -274,7 +296,9 @@ function initialValue(f: Field | Column, t: Template) {
   return t.choices.find((set) => set.id === f.setId)?.options[0]?.id ?? "";
 }
 export function newRow(f: Field, t: Template) {
-  return makeRow({ cells: Object.fromEntries(f.columns.map((c) => [c.id, initialValue(c, t)])) });
+  return makeRow({
+    cells: Object.fromEntries(f.columns.map((c) => [c.id, initialValue(c, t)])),
+  });
 }
 export function initialAnswer(f: Field, t: Template): Answer {
   if (f.kind === "multi") return answer("", [], f.initial ? f.initial.split(",") : []);
@@ -285,7 +309,10 @@ export function initialAnswer(f: Field, t: Template): Answer {
 export function makeDraft(
   t: Template,
   previous?: Draft,
-  carry: { campaign: boolean; roster: boolean } = { campaign: false, roster: false },
+  carry: { campaign: boolean; roster: boolean } = {
+    campaign: false,
+    roster: false,
+  },
 ): Draft {
   const answers: Answers = {};
   for (const f of fieldsOf(t)) {

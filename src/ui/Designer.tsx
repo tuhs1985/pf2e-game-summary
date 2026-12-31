@@ -1,3 +1,4 @@
+import { removeSources } from "../core/lines.ts";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { WorkspacePanes } from "./WorkspacePanes.tsx";
 import {
@@ -39,6 +40,7 @@ type Props = {
   saveStatus: string;
   template: Template;
   isNew: boolean;
+  onNew: (name: string) => void;
   onDelete?: () => void;
   save: (t: Template, use: boolean) => Promise<void>;
   nameUsed: (t: Template) => boolean;
@@ -109,6 +111,7 @@ export function Designer({
   template,
   isNew,
   save,
+  onNew,
   onDelete,
   nameUsed,
   onDirty,
@@ -116,6 +119,7 @@ export function Designer({
 }: Props) {
   const [t, set] = useState(template);
   const [history, setHistory] = useState<Template[]>([]);
+  const [newName, nameDraft] = useState<string>();
   const [selection, select] = useState<Selection>();
   const [layoutMode, layout] = useState(false);
   const [formMode, form] = useState(false);
@@ -132,6 +136,8 @@ export function Designer({
     set(template);
     setHistory([]);
   }, [template]);
+  const duplicateName =
+    !!newName?.trim() && nameUsed({ ...template, id: "", name: newName });
   const original = starters.some((s) => s.id === t.id);
   const changed = history.length > 0 || isNew || t.id !== template.id;
   const values = sampleAnswers(t);
@@ -252,8 +258,7 @@ export function Designer({
     next.sections = next.sections.filter((s) => section?.id !== s.id);
     for (const s of next.sections)
       s.fields = s.fields.filter((f) => !ids.includes(f.id));
-    if (next.layout)
-      next.layout = next.layout.filter((b) => !ids.includes(b.source));
+    if (next.layout) next.layout = removeSources(next.layout, ids);
     commit(next);
     return "";
   }
@@ -371,7 +376,9 @@ export function Designer({
           <div className="bar">
             <h2>Template designer</h2>
             <nav>
-              <button onClick={undo} disabled={!history.length || saving}>Undo</button>
+              <button onClick={undo} disabled={!history.length || saving}>
+                Undo
+              </button>
               <button
                 className="jump"
                 onClick={() => preview.current?.scrollIntoView()}
@@ -394,6 +401,7 @@ export function Designer({
                   : "Revision " + t.revision}
             </small>
             <div className="row">
+              <DialogButton onClick={() => nameDraft("")}>New</DialogButton>
               <button onClick={() => commit(freshCopy())}>
                 Duplicate template
               </button>
@@ -404,7 +412,9 @@ export function Designer({
               )}
             </div>
           </div>
-          {t.id !== template.id && <small>Session uses {template.name}</small>}
+          {!isNew && t.id !== template.id && (
+            <small>Session uses {template.name}</small>
+          )}
           <nav className="tabs">
             <button aria-pressed={!layoutMode} onClick={() => layout(false)}>
               Form
@@ -414,7 +424,7 @@ export function Designer({
             </button>
           </nav>
           {layoutMode ? (
-            <Layout t={t} commit={commit} />
+            <Layout t={t} values={values} commit={commit} />
           ) : (
             <>
               <ReorderList
@@ -510,6 +520,34 @@ export function Designer({
           </div>
         </article>
       </WorkspacePanes>
+      {newName !== undefined && (
+        <Modal title="New template" onClose={() => nameDraft(undefined)}>
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (newName.trim() && !duplicateName) onNew(newName.trim());
+            }}
+          >
+            <label>
+              New template name
+              <input
+                autoFocus
+                required
+                maxLength={limits.name}
+                value={newName}
+                onChange={(e) => nameDraft(e.target.value)}
+              />
+            </label>
+            <Footer
+              cancel={() => nameDraft(undefined)}
+              submit="Create"
+              disabled={!newName.trim() || duplicateName}
+              error={duplicateName ? "Choose a unique template name." : ""}
+            />
+          </form>
+        </Modal>
+      )}
       {selection?.kind === "field" && (
         <FieldEditor
           t={t}
